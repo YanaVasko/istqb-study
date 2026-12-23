@@ -503,7 +503,7 @@ function Home({progress, onPick}) {
 function Onboarding({onDone}) {
   const [i, setI] = useState(0);
   const slides = [
-    {icon:"book", title:"Learn the syllabus", text:"Every section in short, readable notes, with all learning objectives and K-levels."},
+    {icon:"book", title:"Prepare for ISTQB, all in one place", text:"Syllabus, official sample exams, practice questions and glossary. Everything you need for your certification is here."},
     {icon:"check", title:"Practise like the real exam", text:"Take the official ISTQB sample exams and see the answers when you finish. Between exams, practise each section with instant explanations."},
     {icon:"ask", title:"Ask when you’re stuck", text:"Ask AI about any topic, or about a question you have just answered, and get an explanation in plain words."},
     {icon:"target", title:"Fix your weak spots", text:"Every wrong answer is saved, so you can practise exactly the questions you missed."},
