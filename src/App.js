@@ -1,48 +1,135 @@
-import { useState, useEffect, useRef, useMemo } from "react";
-import { GLOSSARY, ALL_QUESTIONS, SECTION_QUESTIONS } from "./data";
-import { SYLLABUS_SECTIONS } from "./syllabus";
-import { CM_SECTIONS, CM_IMG_BASE } from "./data_classmarker";
+import { useState, useEffect, useRef, useMemo, createContext, useContext } from "react";
+import { COURSES } from "./courses";
+import { AIProvider, useAI, useChats, topicAbout, questionAbout } from "./ai";
+
+const FIGURES = "./figures/";
+const CourseContext = createContext(COURSES[0]);
+const useCourse = () => useContext(CourseContext);
 
 /* ═════════════ Design system ═════════════ */
 const CSS = `
 :root{
-  --bg:#F2F2F7; --card:#FFFFFF; --card2:#F7F7FA; --ink:#111114; --ink2:#5C5F6A; --ink3:#9A9DA8; --sep:rgba(60,60,67,.16);
-  --brand:#1E4FD8; --brand-ink:#FFFFFF; --brand-soft:#E6EDFF; --accent:#FF7A1A;
-  --ok:#1F8F4E; --ok-soft:#E3F5EA; --bad:#D92D20; --bad-soft:#FDE7E5; --warn:#B25E00; --warn-soft:#FFF1DC;
-  --c1:#1E4FD8; --c1s:#E6EDFF; --c2:#0E8F83; --c2s:#DDF4F1; --c3:#D9480F; --c3s:#FFE8DC;
-  --tab:rgba(249,249,251,.86); --shadow:0 1px 2px rgba(0,0,0,.04),0 6px 20px rgba(17,17,20,.06);
-  --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Inter","Segoe UI",Roboto,sans-serif;
+  --bg:#EAF3FA; --card:#FFFFFF; --card2:#E1E8EF; --ink:#10223A; --ink2:#43546A; --ink3:#586879; --line:#4FB3E8; --lift:0 1px 2px rgba(16,34,58,.05),0 6px 20px rgba(16,34,58,.07); --sep:rgba(16,34,58,.13);
+  --band:#4FB3E8; --band-ink:#10223A; --band-soft:rgba(255,255,255,.42); --panel:#10223A; --btn:#10223A; --btn-ink:#FFFFFF;
+  --brand:#0A609C; --brand-ink:#FFFFFF; --brand-soft:#D9EEFA; --accent:#FF7A1A;
+  --ok:#17794A; --ok-soft:#DDF3E6; --bad:#C62A1E; --bad-soft:#FCE4E1; --warn:#9A5200; --warn-soft:#FFEBD6;
+  --c1:#0A609C; --c1s:#D9EEFA; --c2:#0B736A; --c2s:#D5F0EC; --c3:#B5440A; --c3s:#FFE4D3; --c4:#6B46B8; --c4s:#EAE2FA; --c5:#A3285F; --c5s:#FBE0EC; --c6:#5B6410; --c6s:#EDF0CF;
+  --tab:#FFFFFF; --font:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; --disp:"Outfit","Inter",-apple-system,"Segoe UI",sans-serif;
   color-scheme:light;
 }
 :root[data-theme=dark]{
-  --bg:#000000; --card:#1C1C1E; --card2:#2C2C2E; --ink:#F5F5F7; --ink2:#AEAEB2; --ink3:#7C7C82; --sep:rgba(84,84,88,.55);
-  --brand:#5B8CFF; --brand-ink:#FFFFFF; --brand-soft:#1A2547; --accent:#FF9A4D;
-  --ok:#3DD17A; --ok-soft:#12301F; --bad:#FF6B5E; --bad-soft:#3A1715; --warn:#FFB54D; --warn-soft:#3A2A12;
-  --c1:#6E9BFF; --c1s:#18264A; --c2:#3CCFBF; --c2s:#0F302C; --c3:#FF8A4D; --c3s:#3A2114;
-  --tab:rgba(22,22,24,.86); --shadow:none; color-scheme:dark;
+  --bg:#0B1726; --card:#132438; --card2:#1F344C; --ink:#F1F6FA; --ink2:#B4C3D2; --ink3:#8DA0B4; --line:#2C6E99; --lift:none; --sep:rgba(180,205,230,.17);
+  --band:#12547F; --band-ink:#FFFFFF; --band-soft:rgba(255,255,255,.2); --panel:#1A3857; --btn:#4FB3E8; --btn-ink:#0B1726;
+  --brand:#6CC4F2; --brand-ink:#0B1726; --brand-soft:#17405F; --accent:#FF8F3D;
+  --ok:#4CCB87; --ok-soft:#143B2A; --bad:#FF8376; --bad-soft:#45211F; --warn:#FFB35C; --warn-soft:#432F19;
+  --c1:#6CC4F2; --c1s:#17405F; --c2:#4FCFC0; --c2s:#12403D; --c3:#FF9C66; --c3s:#472A1B; --c4:#B9A2F5; --c4s:#33275A; --c5:#F58FBB; --c5s:#4A2036; --c6:#C5D05A; --c6s:#363B14;
+  --tab:#0B1726; color-scheme:dark;
 }
+/* Each course has its own colour. The attribute is set on the page, and on the course cards of the start page */
+[data-tone=coral]{--band:#FF9F85;--line:#E9755A;--bg:#FCF0EC}
+[data-tone=violet]{--band:#B8A1F7;--line:#9576EA;--bg:#F2EEFC}
+[data-tone=sky]{--band:#4FB3E8;--line:#4FB3E8;--bg:#EAF3FA}
+:root[data-theme=dark][data-tone=coral],:root[data-theme=dark] [data-tone=coral]{--band:#8A3D2A;--line:#B8614B;--bg:#0B1726}
+:root[data-theme=dark][data-tone=violet],:root[data-theme=dark] [data-tone=violet]{--band:#55409E;--line:#7C66CC;--bg:#0B1726}
+:root[data-theme=dark][data-tone=sky],:root[data-theme=dark] [data-tone=sky]{--band:#12547F;--line:#2C6E99;--bg:#0B1726}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
-html,body{background:var(--bg)}
+html{background:var(--bg)}
+.backdrop{position:fixed;inset:0;z-index:-1;width:100%;height:100%;color:var(--line);opacity:.3;pointer-events:none}
+:root[data-theme=dark] .backdrop{opacity:.38}
 body{font-family:var(--font);color:var(--ink);font-size:16px;line-height:1.45;-webkit-font-smoothing:antialiased}
-button,input{font-family:inherit;font-size:inherit;color:inherit}
+button,input,textarea{font-family:inherit;font-size:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none}
-button:focus-visible,input:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
 .press{transition:transform .12s ease,opacity .12s ease}.press:active{transform:scale(.98);opacity:.85}
-@keyframes up{from{transform:translateY(16px);opacity:0}to{transform:none;opacity:1}}
-@keyframes fade{from{opacity:0}to{opacity:1}}
+/* --w: one-column width. The shell (tabs) gets wider on a computer, where the tab bar moves to the top. */
+:root{--w:520px}
+.shell{max-width:var(--w);margin:0 auto;min-height:100vh}
+.shell-main{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+.tabbar{position:fixed;bottom:0;left:0;right:0;z-index:30;background:var(--tab);border-top:1px solid var(--sep);padding-bottom:env(safe-area-inset-bottom)}
+.tabbar-in{max-width:var(--w);margin:0 auto;display:flex}
+.tabbar button{flex:1;min-height:62px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:12px;font-weight:600;color:var(--ink2)}
+.tabbar button i{display:flex;padding:3px 15px;border-radius:16px;transition:background .2s}
+.tabbar button[aria-current]{color:var(--ink)}.tabbar button[aria-current] i{background:var(--band);color:var(--band-ink)}
+.app-name{display:none}
+/* The colour band reaches both window edges, whatever the width of its column */
+.band{background:var(--band);color:var(--band-ink);box-shadow:0 0 0 100vmax var(--band);clip-path:inset(0 -100vmax);padding:calc(14px + env(safe-area-inset-top)) 16px 14px;margin-bottom:8px;position:relative}
+.band>*{position:relative}.band>.band-art{position:absolute;right:0;top:0;height:100%;width:min(62%,460px);opacity:.16}
+.band h1{font:600 26px/1.15 var(--disp);letter-spacing:-.015em}
+.band-row{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 14px}
+.band .kick{font-size:14px;font-weight:550}
+@media (max-width:359px){.band h1{font-size:22px}}
+@media (max-width:899px){.band>.band-art{opacity:.1}}
+@media (max-width:429px){.tabbar button{min-width:0;font-size:11.5px}.tabbar button i{padding:3px 11px}}
+.home{max-width:var(--w);margin:0 auto;min-height:100vh;padding-bottom:calc(32px + env(safe-area-inset-bottom))}
+.home .cards{display:grid;gap:12px;padding:16px}
+.home .cards button{display:flex;text-align:left;background:var(--card);border-radius:22px;overflow:hidden;box-shadow:var(--lift);transition:transform .18s ease,box-shadow .18s ease}
+.home .cover{flex:none;width:104px;align-self:stretch;background:var(--band);color:var(--band-ink);position:relative;overflow:hidden}.home .cover svg{position:absolute;inset:0;width:100%;height:100%}
+.home .about{flex:1;min-width:0;padding:16px;display:flex;flex-direction:column}
+.home header{padding:calc(28px + env(safe-area-inset-top)) 16px 4px}
+.home header h1{font:600 32px/1.1 var(--disp);letter-spacing:-.02em}
+@media (hover:hover){.home .cards button:hover{transform:translateY(-3px);box-shadow:0 2px 4px rgba(16,34,58,.06),0 14px 32px rgba(16,34,58,.14)}}
+.hero{display:grid;gap:14px}.hero>*{min-width:0}
+.quick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.quick button{display:grid;gap:2px;align-content:start;text-align:left;background:var(--card);color:var(--ink);border-radius:16px;padding:10px;font-size:13px;line-height:1.3}
+.quick b{font-size:15px;font-weight:600;margin-top:4px}.quick span{color:var(--ink2);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.words{display:flex;flex-wrap:wrap;gap:8px}
+.words button{min-height:36px;padding:6px 13px;border-radius:18px;background:var(--brand-soft);color:var(--brand);font-size:14px;font-weight:550;text-align:left}
+.words button:hover{text-decoration:underline}
+.ask{display:flex;align-items:flex-end;gap:8px;background:var(--card);color:var(--ink);border-radius:22px;padding:7px 7px 7px 18px}
+.ask.in{background:var(--card2)}
+.ask textarea{flex:1;min-width:0;border:0;background:none;outline:none;resize:none;font-size:16px;line-height:1.45;padding:10px 0;max-height:150px;field-sizing:content}
+.ask:focus-within{outline:3px solid var(--brand);outline-offset:2px}
+.ask textarea::placeholder,input::placeholder{color:var(--ink3);opacity:1}
+.ask button{flex:none;width:44px;height:44px;border-radius:22px;background:var(--btn);color:var(--btn-ink);display:flex;align-items:center;justify-content:center}
+.ask button:disabled{opacity:.35;cursor:default}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{min-height:44px;padding:8px 16px;border-radius:22px;background:var(--brand-soft);color:var(--ink);font-size:15px;font-weight:550;text-align:left}
+.said{margin:18px 0 12px auto;width:fit-content;max-width:85%;background:var(--brand-soft);border-radius:20px 20px 6px 20px;padding:11px 16px;white-space:pre-wrap;overflow-wrap:anywhere}
+.answer{font-size:16px;line-height:1.6;overflow-wrap:anywhere}
+.dots{display:flex;gap:6px;padding:10px 0}.dots i{width:9px;height:9px;border-radius:5px;background:var(--band);animation:dot 1.1s infinite}.dots i:nth-child(2){animation-delay:.15s}.dots i:nth-child(3){animation-delay:.3s}
+@keyframes dot{50%{opacity:.25}}
+.ask-page{--ask-bottom:calc(63px + env(safe-area-inset-bottom))}
+.read{max-width:760px;margin:0 auto}
+.grid2>*,.grid3>*{min-width:0}
+.sheet{border-radius:24px;overscroll-behavior:contain}
+@media (min-width:700px){:root{--w:640px}}
+@media (min-width:900px){
+  :root{--w:760px}
+  .shell{max-width:1240px;--top:60px;padding-top:60px}
+  .shell-main{padding-bottom:48px}
+  .home{max-width:1240px}
+  .home .cards{grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;padding:24px 16px}
+  .home .cards button{flex-direction:column}
+  .home .cover{width:100%;height:150px}.home .cover svg{width:214px;left:calc(50% - 107px)}
+  .home .about{padding:18px 20px 20px}
+  .home header{padding-top:52px}.home header h1{font-size:42px}
+  .tabbar{top:0;bottom:auto;border-top:0;border-bottom:1px solid var(--sep);padding:0}
+  .tabbar-in{max-width:1240px;min-height:60px;align-items:center;gap:4px;padding:0 16px}
+  .app-name{display:block;margin-right:auto;font:600 20px var(--disp);letter-spacing:-.01em}
+  .tabbar button{flex:none;flex-direction:row;gap:7px;min-height:42px;padding:0 16px;border-radius:21px;font-size:15px}
+  .tabbar button i,.tabbar button[aria-current] i{padding:0;background:none;color:inherit}
+  .tabbar button[aria-current]{background:var(--band);color:var(--band-ink)}
+  .band{padding-top:16px;padding-bottom:16px}
+  .hero{grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:56px;align-items:center}
+  .quick button{padding:13px 16px;font-size:14px}.quick{gap:12px}
+  .ask-page{--ask-bottom:0px}
+  .grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:24px;align-items:start}
+  .grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:24px;align-items:start}
+  .practice{grid-template-areas:"a b"}
+}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 `;
 
 const C = {
-  screen:{maxWidth:520, margin:"0 auto", minHeight:"100vh", background:"var(--bg)", position:"relative"},
+  screen:{maxWidth:"var(--w)", margin:"0 auto", minHeight:"100vh", position:"relative"},
   pad:{padding:"0 16px"},
-  card:{background:"var(--card)", borderRadius:16, boxShadow:"var(--shadow)"},
-  h1:{fontSize:34, fontWeight:800, letterSpacing:-.6, lineHeight:1.1},
-  h2:{fontSize:20, fontWeight:700, letterSpacing:-.3},
-  label:{fontSize:13, fontWeight:600, color:"var(--ink3)", textTransform:"none", margin:"22px 4px 8px"},
+  card:{background:"var(--card)", borderRadius:20, boxShadow:"var(--lift)"},
+  h1:{fontFamily:"var(--disp)", fontSize:34, fontWeight:600, letterSpacing:"-.02em", lineHeight:1.1},
+  h2:{fontFamily:"var(--disp)", fontSize:22, fontWeight:600, letterSpacing:"-.01em"},
+  label:{fontFamily:"var(--disp)", fontSize:20, fontWeight:600, color:"var(--ink)", letterSpacing:"-.01em", margin:"28px 0 12px"},
   small:{fontSize:13, color:"var(--ink2)"},
 };
-const CH_COLORS = {1:["var(--c1)","var(--c1s)"], 2:["var(--c2)","var(--c2s)"], 3:["var(--c3)","var(--c3s)"]};
+const CH_COLORS = Object.fromEntries([1,2,3,4,5,6].map(n=>[n,[`var(--c${n})`,`var(--c${n}s)`]]));
 
 /* ═════════════ Icons (inline SVG) ═════════════ */
 const Icon = ({name, size=24, color="currentColor", stroke=2}) => {
@@ -58,58 +145,114 @@ const Icon = ({name, size=24, color="currentColor", stroke=2}) => {
     bookmark:"M6 3h12v18l-6-4-6 4z", grid:"M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z",
     search:"M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.3-4.3", retry:"M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5",
     target:"M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10zM12 13a1 1 0 1 0 0-2 1 1 0 0 0 0 2z",
+    ask:"M20.5 12a8 8 0 0 1-8 8H4l1.8-3A8 8 0 1 1 20.5 12zM9 12h.01M12.5 12h.01M16 12h.01", send:"M12 19V5M6 11l6-6 6 6", stop:"M8 8h8v8H8z", trash:"M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13",
     tick:"M5 12.5 10 17 19 7", calendar:"M4 6h16v15H4zM4 10h16M8 3v4M16 3v4",
   }[name];
   return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={stroke} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={p}/></svg>;
 };
 
+/* ═════════════ Pictures ═════════════ */
+/* Each course shows an idea from its own syllabus. Drawn in the current colour, so they work in light and dark */
+const PALE = "rgba(255,255,255,.62)";
+const selectText = n => n>1 ? `Select ${["Two","Three","Four"][n-2]||n} answers` : "Select One answer";
+const ART = {
+  // Boundary value analysis: ordered partitions, with test values on both sides of each boundary
+  coral: <>
+    {[[10,PALE],[72,"currentColor"],[134,PALE]].map(([x,f],i)=><rect key={x} x={x} y={i===1?38:52} width="56" height={i===1?52:38} rx="10" fill={f} opacity={i===1?.88:1}/>)}
+    <path d="M4 108H196" stroke="currentColor" strokeWidth="3" strokeLinecap="round"/>
+    {[69,131].map(x=><path key={x} d={`M${x} 24V122`} stroke="currentColor" strokeWidth="2" strokeDasharray="4 5"/>)}
+    {[60,78,122,140].map((x,i)=><circle key={x} cx={x} cy="108" r="6.5" fill={i===1||i===2?"currentColor":"#fff"} stroke="currentColor" strokeWidth="2.5"/>)}
+    <path d="M89 64l8 8 15-16" fill="none" stroke="var(--band)" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round"/>
+  </>,
+  // Risk matrix: likelihood against impact
+  sky: <>
+    {[0,1,2,3].flatMap(r=>[0,1,2,3].map(c=>{ const v=c+3-r; return <rect key={`${r}${c}`} x={46+c*28} y={14+r*28} width="24" height="24" rx="6" fill={v>=4?"currentColor":PALE} opacity={v>=5?.9:v===4?.55:v>=2?1:.55}/>; }))}
+    <path d="M36 126V14m-5 7 5-7 5 7M36 126h122m-7-5 7 5-7 5" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
+    <circle cx="142" cy="26" r="6" fill="var(--band)"/>
+  </>,
+  // Tokens that go into a network and come out as an answer
+  violet: <>
+    {[30,70,110].flatMap(a=>[20,54,88,122].map(b=><path key={`${a}${b}`} d={`M52 ${a}L104 ${b}M104 ${b}L156 ${a}`} stroke="currentColor" strokeWidth="1.5" opacity=".45"/>))}
+    {[30,70,110].map(y=><rect key={y} x="26" y={y-10} width="34" height="20" rx="7" fill={PALE}/>)}
+    {[20,54,88,122].map((y,i)=><circle key={y} cx="104" cy={y} r="10" fill={i===1?"currentColor":"#fff"} stroke="currentColor" strokeWidth="2.5"/>)}
+    {[30,70,110].map((y,i)=><rect key={y} x="146" y={y-10} width="34" height="20" rx="7" fill={i===1?"currentColor":PALE}/>)}
+  </>,
+};
+const Art = ({tone, className, align="xMidYMid", fit="slice"}) => <svg className={className} viewBox="0 0 200 140" preserveAspectRatio={`${align} ${fit}`} aria-hidden="true">{ART[tone]}</svg>;
+/* The page background is a state transition diagram, one of the test techniques in the syllabus */
+const Backdrop = () => (
+  <svg className="backdrop" viewBox="0 0 1200 900" preserveAspectRatio="xMidYMid slice" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <defs><marker id="tip" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M1 1l8 4-8 4" stroke="currentColor" strokeWidth="1.8"/></marker></defs>
+    {[[90,150,46],[430,90,34],[770,190,58],[1100,110,40],[250,430,60],[600,470,42],[960,480,50],[80,760,54],[430,790,40],[770,760,52],[1120,790,44]].map(([x,y,q],i)=><g key={i}><circle cx={x} cy={y} r={q}/>{i%4===2 && <circle cx={x} cy={y} r={q-9}/>}{i%4===1 && <circle cx={x} cy={y} r={q} fill="currentColor" stroke="none" opacity=".35"/>}</g>)}
+    {["M136 140Q270 60 394 86","M465 92Q600 90 712 166","M828 182Q960 90 1058 104","M112 192Q130 330 202 392","M310 420Q440 380 557 460","M642 462Q780 390 910 468","M745 244Q650 320 612 426","M1094 152Q1080 340 1004 454","M220 484Q150 590 104 710","M280 484Q350 640 414 752","M134 768Q260 850 388 798","M472 796Q600 850 718 772","M622 508Q720 600 752 708","M984 526Q1050 640 1104 746","M822 768Q960 850 1074 800"].map(d=><path key={d} d={d} markerEnd="url(#tip)"/>)}
+  </svg>
+);
+
 /* ═════════════ Persistence ═════════════ */
-const KEY = "atm_app_v2";
+const KEY = "istqb_app_v3", OLD_KEY = "atm_app_v2";
 const todayStr = () => { const d=new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; };
 const daysBetween = (a,b) => Math.round((new Date(b+"T12:00")-new Date(a+"T12:00"))/864e5);
-const DEFAULT = {onboarded:false, theme:"system", examDate:"", mistakes:[], read:{}, bookmark:null, scores:{}, streak:{count:0,last:""}, daily:{}};
+/* Settings are shared; progress is kept separately for each course */
+const SETTINGS = {onboarded:false, theme:"system", courseId:"ctal-tm-v3"};
+const PROGRESS = {mistakes:[], read:{}, bookmark:null, scores:{}, streak:{count:0,last:""}, daily:{}};
+function migrateOld(raw){ // the first version of the app had one course and other question ids
+  const course = COURSES.find(c=>c.id==="ctal-tm-v3");
+  const {onboarded, theme, ...progress} = raw;
+  const mistakes = [...new Set((raw.mistakes||[]).map(id=>course.oldIds[id]||id))].filter(id=>course.pool[id]);
+  return {...SETTINGS, onboarded:!!onboarded, theme:theme||"system", progress:{[course.id]:{...PROGRESS, ...progress, mistakes}}};
+}
 function loadState(){
-  let s = {...DEFAULT};
-  try { const raw = JSON.parse(localStorage.getItem(KEY)); if (raw) s = {...s, ...raw}; } catch(e) {}
-  try { // migrate earlier ClassMarker scores
-    const old = JSON.parse(localStorage.getItem("cm_scores_v1")||"null");
-    if (old) for (const [k,v] of Object.entries(old)) if (!s.scores[k]) s.scores[k] = v.map(h=>({pct:h.pct, earned:h.earned, max:h.maxPts, date:h.date}));
-  } catch(e) {}
-  return s;
+  try { const v3 = JSON.parse(localStorage.getItem(KEY)); if (v3) return {...SETTINGS, progress:{}, ...v3}; } catch(e) {}
+  try { const v2 = JSON.parse(localStorage.getItem(OLD_KEY)); if (v2) return migrateOld(v2); } catch(e) {}
+  return {...SETTINGS, progress:{}};
 }
 function useAppState(){
-  const [st, setSt] = useState(loadState);
-  useEffect(()=>{ try { localStorage.setItem(KEY, JSON.stringify(st)); } catch(e) {} }, [st]);
-  const up = fn => setSt(p => ({...p, ...fn(p)}));
-  return [st, up];
+  const [root, setRoot] = useState(loadState);
+  useEffect(()=>{ try { localStorage.setItem(KEY, JSON.stringify(root)); } catch(e) {} }, [root]);
+  const course = COURSES.find(c=>c.id===root.courseId) || COURSES[0];
+  const view = r => ({...PROGRESS, ...r.progress[course.id], onboarded:r.onboarded, theme:r.theme, courseId:course.id});
+  const up = fn => setRoot(r => {
+    const next = {...r, progress:{...r.progress}}, own = {...PROGRESS, ...r.progress[course.id]};
+    for (const [k,v] of Object.entries(fn(view(r)))) { if (k in SETTINGS) next[k] = v; else own[k] = v; }
+    next.progress[course.id] = own;
+    return next;
+  });
+  const open = id => setRoot(r => ({...r, onboarded:true, courseId:id||r.courseId}));
+  return [view(root), up, course, root.progress, open];
 }
 
-/* ═════════════ Question data ═════════════ */
+/* ═════════════ Quiz helpers ═════════════ */
+const PASS = 0.65;
 const sameAns = (a=[], b=[]) => a.length===b.length && [...a].sort().join()===[...b].sort().join();
-const SEC_NAMES = {}; SYLLABUS_SECTIONS.forEach(ch=>ch.sections.forEach(s=>SEC_NAMES[s.id]=s.title));
-const MINI = {};
-for (const [sec, qs] of Object.entries(SECTION_QUESTIONS)) MINI[sec] = qs.map((q,i)=>({id:`mini-${sec}-${i}`, section:SEC_NAMES[sec]||sec, lo:"", k:"", pts:1, q:q.q, opts:q.opts, ans:Array.isArray(q.ans)?q.ans:[q.ans], multi:Array.isArray(q.ans)&&q.ans.length>1, exp:q.exp}));
-const stripSelect = t => String(t||"").replace(/\n*\s*(Please\s+)?Select (ONE|TWO|THREE) options?\.?\s*$/i, "").trim();
-const TOPIC_BY_NAME = {"Risk-based testing (1.3)":"1.3", "Chapter 1.1–1.4":"1.1", "Chapter 1.5–1.6":"1.5", "Chapter 2":"2.1", "Chapter 3":"3.1"};
-const NAME_TO_SEC = {}; Object.entries(SEC_NAMES).forEach(([id,t])=>{ NAME_TO_SEC[t.toLowerCase()]=id; NAME_TO_SEC[t.replace(/^The /,"").toLowerCase()]=id; });
-const topicOf = (q, secId) => {
-  if (String(q.section||"").startsWith("Additional")) return "Additional (old syllabus v2.0)";
-  const id = secId || (q.lo && q.lo.slice(3,6)) || NAME_TO_SEC[String(q.section||"").toLowerCase()] || TOPIC_BY_NAME[q.section];
-  return id && SEC_NAMES[id] ? `${id} ${SEC_NAMES[id]}` : (q.section || "Other");
-};
-const norm = (q, secId) => ({...q, q:stripSelect(q.q), section:topicOf(q, secId)});
-for (const k of Object.keys(MINI)) MINI[k] = MINI[k].map(q=>norm(q, k));
-const MOCK_QS = ALL_QUESTIONS.map(q=>norm(q));
-const CM_SETS = CM_SECTIONS.map(s=>({...s, questions:s.questions.map(q=>norm(q))}));
-const POOL = {}; [...MOCK_QS, ...CM_SETS.flatMap(s=>s.questions), ...Object.values(MINI).flat()].forEach(q=>POOL[q.id]=q);
-const MOCK = {id:"mock-a", name:"Mock exam", sub:"Official ISTQB sample exam · Set A", questions:MOCK_QS, seconds:120*60};
 const shuffle = a => { const r=[...a]; for(let i=r.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1)); [r[i],r[j]]=[r[j],r[i]];} return r; };
+/* Exams have a pass mark in points. Never use the rounded percentage: 57 of 88 rounds to 65% but is a fail. */
+const passed = (earned, max, passPoints) => passPoints ? earned>=passPoints : earned/max>=PASS;
 
 /* ═════════════ Shared UI ═════════════ */
+/* If a figure cannot be loaded, offer it as a link instead of a broken image */
+function Figure({file, alt}) {
+  const [failed, setFailed] = useState(false), src = FIGURES+file;
+  if (failed) return <a href={src} target="_blank" rel="noopener noreferrer" style={{display:"block", margin:"10px 0", padding:"14px 16px", borderRadius:10, border:"1px solid var(--sep)", background:"var(--card)", color:"var(--brand)", fontSize:15, fontWeight:600}}>Open the figure</a>;
+  return <img src={src} onError={()=>setFailed(true)} alt={alt||"Figure"} style={{display:"block", maxWidth:"100%", margin:"10px 0", borderRadius:10, border:"1px solid var(--sep)", background:"#fff"}}/>;
+}
+/* Rows are lines that start with "|"; the first row is the header */
+function Table({rows}) {
+  const cells = rows.map(r=>r.slice(1).split("|"));
+  const compact = cells.every(r=>r.slice(1).every(c=>c.length<=12)); // decision tables: many columns with short values
+  const cell = {padding:compact?"8px 6px":"8px 10px", textAlign:"left", verticalAlign:"top", borderBottom:"1px solid var(--sep)"};
+  return (
+    <div tabIndex={0} role="group" aria-label="Table" style={{overflowX:"auto", margin:"6px 0", border:"1px solid var(--sep)", borderRadius:12, background:"var(--card)"}}>
+      <table style={{borderCollapse:"collapse", fontSize:14, lineHeight:1.4, width:"100%", minWidth:compact?undefined:cells[0].length*(cells[0].length>5?104:86)}}>
+        <thead><tr>{cells[0].map((c,i)=><th key={i} scope="col" style={{...cell, fontWeight:700, color:"var(--ink)", background:"var(--card2)"}}>{c}</th>)}</tr></thead>
+        <tbody>{cells.slice(1).map((r,i)=><tr key={i}>{r.map((c,j)=><td key={j} style={{...cell, color:j?"var(--ink2)":"var(--ink)", fontWeight:j?400:600, borderBottom:i===cells.length-2?"none":cell.borderBottom}}>{c}</td>)}</tr>)}</tbody>
+      </table>
+    </div>
+  );
+}
 function QText({text}) {
   if (!text) return null;
   return <span style={{whiteSpace:"pre-line"}}>{String(text).split(/\[\[img:([^\]]+)\]\]/).map((p,i)=> i%2
-    ? <img key={i} src={CM_IMG_BASE+p} alt="Figure for this question" style={{display:"block", maxWidth:"100%", margin:"10px 0", borderRadius:10, border:"1px solid var(--sep)", background:"#fff"}}/>
+    ? <Figure key={i} file={p.split("|")[0]} alt={p.split("|")[1]}/>
     : <span key={i}>{p}</span>)}</span>;
 }
 /* Question stem: only the actual question (lines with "?") is bold; context, lists and tables stay regular */
@@ -117,18 +260,31 @@ function QStem({text, size=17}) {
   const lines = String(text||"").split("\n");
   let qIdx = lines.map((l,i)=>l.includes("?")?i:-1).filter(i=>i>=0);
   if (!qIdx.length) { let i=lines.length-1; while(i>0 && !lines[i].trim()) i--; let j=i; while(j>0 && lines[j-1].trim()) j--; qIdx = Array.from({length:i-j+1},(_,k)=>j+k); }
-  const set = new Set(qIdx);
-  return <div style={{fontSize:size, lineHeight:1.5}}>{lines.map((l,i)=> !l.trim()
+  const set = new Set(qIdx), blocks = [];
+  lines.forEach((l,i) => {
+    if (!l.startsWith("|")) { blocks.push({l, i}); return; }
+    const prev = blocks[blocks.length-1];
+    if (prev?.rows) prev.rows.push(l); else blocks.push({rows:[l], i});
+  });
+  return <div style={{fontSize:size, lineHeight:1.5}}>{blocks.map(({l,i,rows})=> rows ? <Table key={i} rows={rows}/> : !l.trim()
     ? <div key={i} style={{height:10}}/>
     : <div key={i} style={{fontWeight:set.has(i)?700:400, color:set.has(i)?"var(--ink)":"var(--ink2)", marginTop:set.has(i)&&i>0&&!set.has(i-1)?4:0}}><QText text={l}/></div>)}</div>;
 }
 function RichText({text}) {
   if (!text) return null;
-  return text.split("\n").map((line,i) => {
+  const lines = text.split("\n");
+  return lines.map((line,i) => {
+    if (line.startsWith("|")) { // a table: drawn once, at its first row
+      if (i && lines[i-1].startsWith("|")) return null;
+      let end = i; while (lines[end]?.startsWith("|")) end++;
+      return <Table key={i} rows={lines.slice(i, end)}/>;
+    }
+    if (line.startsWith("[[img:")) return <QText key={i} text={line}/>;
     if (!line.trim()) return <div key={i} style={{height:8}}/>;
     const parts = line.split(/\*\*(.+?)\*\*/g).map((p,j)=> j%2 ? <strong key={j} style={{color:"var(--ink)", fontWeight:650}}>{p}</strong> : p);
-    const bullet = /^(•|-\s|\*\s)/.test(line) || /^\d+\.\s/.test(line);
-    return <div key={i} style={{paddingLeft:bullet?12:0, textIndent:bullet?-12:0, marginBottom:bullet?4:0}}>{parts}</div>;
+    const bullet = /^\s*(•|-\s|\*\s)/.test(line) || /^\d+\.\s/.test(line);
+    const deep = line.startsWith("\t") ? 12 : 0; // text that belongs to the bullet above
+    return <div key={i} style={{paddingLeft:(bullet?12:0)+deep, textIndent:bullet?-12:0, marginBottom:bullet||deep?4:0}}>{parts}</div>;
   });
 }
 function Ring({pct=0, size=64, stroke=7, color="var(--brand)", track="var(--sep)", children}) {
@@ -148,13 +304,13 @@ const Bar = ({pct, color="var(--brand)", h=6}) => (
 );
 const Btn = ({children, onClick, kind="primary", style, disabled, ...rest}) => {
   const k = {
-    primary:{background:"var(--brand)", color:"var(--brand-ink)"},
+    primary:{background:"var(--btn)", color:"var(--btn-ink)"},
     secondary:{background:"var(--brand-soft)", color:"var(--brand)"},
     plain:{background:"var(--card2)", color:"var(--ink)"},
     danger:{background:"var(--bad-soft)", color:"var(--bad)"},
-    ok:{background:"var(--ok)", color:"#fff"},
+    ok:{background:"var(--ok)", color:"var(--brand-ink)"},
   }[kind];
-  return <button className="press" disabled={disabled} onClick={onClick} style={{minHeight:50, padding:"0 18px", borderRadius:14, fontSize:17, fontWeight:650, width:"100%", opacity:disabled?.45:1, ...k, ...style}} {...rest}>{children}</button>;
+  return <button className="press" disabled={disabled} onClick={onClick} style={{minHeight:50, padding:"0 18px", borderRadius:26, fontSize:16, fontWeight:600, width:"100%", opacity:disabled?.45:1, ...k, ...style}} {...rest}>{children}</button>;
 };
 function Group({children, style}) { return <div style={{...C.card, overflow:"hidden", ...style}}>{children}</div>; }
 function Row({title, sub, left, right, onClick, last, chevron=!!onClick}) {
@@ -179,13 +335,30 @@ function Segmented({value, onChange, options}) {
     </div>
   );
 }
+/* A window in the middle of the screen that can be dragged by its top edge, with a mouse or a finger */
 function Sheet({open, onClose, title, children}) {
+  const [pos, setPos] = useState({x:0, y:0}), drag = useRef(null), box = useRef(null);
+  useEffect(() => { if (open) setPos({x:0, y:0}); }, [open]);
   if (!open) return null;
+  const down = e => {
+    if (e.button) return;
+    const r = box.current.getBoundingClientRect();
+    e.currentTarget.setPointerCapture(e.pointerId);
+    drag.current = {fromX:e.clientX-pos.x, fromY:e.clientY-pos.y, left:r.left-pos.x, top:r.top-pos.y, width:r.width};
+  };
+  const move = e => {
+    const d = drag.current; if (!d) return;
+    const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v)); // part of the top edge always stays on screen
+    setPos({x:clamp(e.clientX-d.fromX, 120-d.left-d.width, window.innerWidth-120-d.left), y:clamp(e.clientY-d.fromY, 8-d.top, window.innerHeight-72-d.top)});
+  };
+  const up = () => { drag.current = null; };
   return (
-    <div onClick={onClose} style={{position:"fixed", inset:0, background:"rgba(0,0,0,.35)", zIndex:50, display:"flex", alignItems:"flex-end", justifyContent:"center", animation:"fade .2s"}}>
-      <div onClick={e=>e.stopPropagation()} role="dialog" aria-label={title} style={{width:"100%", maxWidth:520, background:"var(--bg)", borderRadius:"20px 20px 0 0", padding:"8px 16px calc(20px + env(safe-area-inset-bottom))", animation:"up .25s ease", maxHeight:"85vh", overflowY:"auto"}}>
-        <div style={{width:36, height:5, borderRadius:3, background:"var(--sep)", margin:"0 auto 12px"}}/>
-        {title && <div style={{...C.h2, marginBottom:14, textAlign:"center"}}>{title}</div>}
+    <div onClick={onClose} style={{position:"fixed", inset:0, background:"rgba(0,0,0,.35)", zIndex:50, display:"flex", alignItems:"center", justifyContent:"center", padding:12, animation:"fade .2s"}}>
+      <div ref={box} onClick={e=>e.stopPropagation()} role="dialog" aria-label={title} className="sheet" style={{width:"100%", maxWidth:520, background:"var(--bg)", padding:"0 16px 20px", maxHeight:"88%", overflowY:"auto", translate:`${pos.x}px ${pos.y}px`}}>
+        <div data-drag onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} style={{position:"sticky", top:0, zIndex:2, background:"var(--bg)", margin:"0 -16px", padding:"10px 16px 8px", cursor:"grab", touchAction:"none", userSelect:"none", WebkitUserSelect:"none"}}>
+          <div style={{width:44, height:5, borderRadius:3, background:"var(--ink3)", opacity:.6, margin:"0 auto 12px"}}/>
+          {title && <div style={{...C.h2, textAlign:"center"}}>{title}</div>}
+        </div>
         {children}
       </div>
     </div>
@@ -205,39 +378,43 @@ function Confirm({open, title, text, ok="OK", danger, onOk, onCancel}) {
     </div>
   );
 }
-function LargeTitle({title, kicker, right}) {
-  return (
-    <div style={{padding:"calc(18px + env(safe-area-inset-top)) 20px 10px", display:"flex", alignItems:"flex-end", justifyContent:"space-between", gap:12}}>
-      <div>{kicker && <div style={{fontSize:13, fontWeight:600, color:"var(--ink2)", marginBottom:2}}>{kicker}</div>}<h1 style={C.h1}>{title}</h1></div>
-      {right}
-    </div>
-  );
+function LargeTitle({title, kicker, children}) {
+  const course = useCourse();
+  return <header className="band"><Art tone={course.tone} className="band-art" align="xMaxYMid"/><div className="band-row"><h1>{title}</h1>{kicker && <div className="kick">{kicker}</div>}</div>{children}</header>;
 }
 function NavBar({title, onBack, backLabel="Back", right}) {
   return (
-    <div style={{position:"sticky", top:0, zIndex:20, background:"var(--tab)", backdropFilter:"saturate(180%) blur(20px)", WebkitBackdropFilter:"saturate(180%) blur(20px)", borderBottom:"1px solid var(--sep)", padding:"calc(6px + env(safe-area-inset-top)) 8px 6px", display:"flex", alignItems:"center", minHeight:50}}>
+    <div style={{position:"sticky", top:"var(--top, 0px)", zIndex:20, background:"var(--tab)", borderBottom:"1px solid var(--sep)", padding:"calc(6px + env(safe-area-inset-top)) 8px 6px", display:"flex", alignItems:"center", minHeight:50}}>
       <button onClick={onBack} style={{display:"flex", alignItems:"center", color:"var(--brand)", fontSize:17, minHeight:44, padding:"0 6px", minWidth:90}}><Icon name="back" size={22}/>{backLabel}</button>
       <div style={{flex:1, textAlign:"center", fontWeight:650, fontSize:16, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap"}}>{title}</div>
       <div style={{minWidth:90, display:"flex", justifyContent:"flex-end"}}>{right}</div>
     </div>
   );
 }
-const Pill = ({children, color="var(--ink2)", bg="var(--card2)"}) => <span style={{display:"inline-flex", alignItems:"center", gap:4, fontSize:12, fontWeight:650, padding:"3px 9px", borderRadius:20, color, background:bg, whiteSpace:"nowrap"}}>{children}</span>;
+const Pill = ({children, color="var(--ink2)", bg="var(--card2)"}) => <span style={{display:"inline-flex", alignItems:"center", gap:4, fontSize:12, fontWeight:650, padding:"3px 9px", borderRadius:14, color, background:bg}}>{children}</span>;
 
 /* ═════════════ App ═════════════ */
 export default function App() {
-  const [st, up] = useAppState();
+  const [st, up, course, allProgress, openCourse] = useAppState();
+  const [home, setHome] = useState(true); // the start page, where the learner chooses a course
   const [tab, setTab] = useState("learn");
   const [quiz, setQuiz] = useState(null); // {title, questions, mode, seconds, setId, kind}
   const [sheet, setSheet] = useState(null);
   const [learnNav, setLearnNav] = useState(null);
+  const [openSec, setOpenSec] = useState({}); // sections expanded in Practice, kept while a quiz is open
+  const [term, setTerm] = useState(null); // a keyword opened in the glossary, and the section it came from
+  const [about, setAbout] = useState(null); // what the learner is asking the AI about, in a sheet
+  const [chatId, setChatId] = useState(null);
+  const chat = useChats(course, st);
+  const enter = id => { setLearnNav(null); setTerm(null); setAbout(null); setTab("learn"); setHome(false); if (id!==course.id) { setChatId(null); setOpenSec({}); openCourse(id); } };
 
   useEffect(() => { const el=document.createElement("style"); el.textContent=CSS; document.head.appendChild(el); return ()=>el.remove(); }, []);
   useEffect(() => {
     const apply = () => { const dark = st.theme==="dark" || (st.theme==="system" && window.matchMedia("(prefers-color-scheme: dark)").matches); document.documentElement.dataset.theme = dark?"dark":"light"; };
     apply(); const mq = window.matchMedia("(prefers-color-scheme: dark)"); mq.addEventListener?.("change", apply); return () => mq.removeEventListener?.("change", apply);
   }, [st.theme]);
-  useEffect(() => { window.scrollTo(0,0); }, [tab, quiz, learnNav]);
+  useEffect(() => { document.documentElement.dataset.tone = home || !st.onboarded ? "home" : course.tone; }, [home, st.onboarded, course.tone]);
+  useEffect(() => { window.scrollTo(0,0); }, [home, tab, quiz, learnNav, chatId]);
 
   const start = q => setQuiz(q);
   const chooseMode = set => setSheet(set);
@@ -246,7 +423,7 @@ export default function App() {
     const wrongIds = res.items.filter(i=>!i.ok).map(i=>i.q.id), rightIds = res.items.filter(i=>i.ok).map(i=>i.q.id);
     up(p => {
       const mistakes = [...new Set([...p.mistakes.filter(id=>!rightIds.includes(id)), ...wrongIds])];
-      const scores = quiz.setId ? {...p.scores, [quiz.setId]:[{pct:res.pct, earned:res.earned, max:res.max, date:todayStr(), mode:quiz.mode}, ...(p.scores[quiz.setId]||[])].slice(0,10)} : p.scores;
+      const scores = quiz.setId ? {...p.scores, [quiz.setId]:[{pct:res.pct, earned:res.earned, max:res.max, pass:res.pass, date:todayStr(), mode:quiz.mode}, ...(p.scores[quiz.setId]||[])].slice(0,10)} : p.scores;
       let streak = p.streak, daily = p.daily;
       if (quiz.kind==="daily") {
         const t = todayStr();
@@ -257,25 +434,31 @@ export default function App() {
     });
   };
 
-  if (!st.onboarded) return <Onboarding onDone={()=>up(()=>({onboarded:true}))}/>;
-  if (quiz) return <QuizFlow key={quiz.key} quiz={quiz} onDone={onQuizDone} onClose={()=>setQuiz(null)} onRetry={()=>setQuiz({...quiz, key:Date.now(), questions:quiz.reshuffle?shuffle(quiz.questions):quiz.questions})}/>;
+  const shared = body => <CourseContext.Provider value={course}><AIProvider value={{...chat, open:setAbout}}>{body}<AskSheet about={about} onClose={()=>setAbout(null)}/></AIProvider></CourseContext.Provider>;
+  if (!st.onboarded) return <><Backdrop/><Onboarding onDone={()=>openCourse()}/></>;
+  if (home) return <><Backdrop/><Home progress={allProgress} onPick={enter}/></>;
+  if (quiz) return shared(<QuizFlow key={quiz.key} quiz={quiz} onDone={onQuizDone} onClose={()=>setQuiz(null)} onRetry={()=>setQuiz({...quiz, key:Date.now(), questions:quiz.reshuffle?shuffle(quiz.questions):quiz.questions})}/>);
 
   const screens = {
-    learn:<Learn st={st} up={up} nav={learnNav} setNav={setLearnNav} start={start}/>,
-    practice:<Practice st={st} start={start} chooseMode={chooseMode}/>,
-    glossary:<Glossary/>,
+    learn:<Learn st={st} up={up} nav={learnNav} setNav={setLearnNav} start={start} goPractice={()=>setTab("practice")}
+      openTerm={term=>{ setTerm({term, from:learnNav}); setTab("glossary"); }}/>,
+    practice:<Practice st={st} start={start} chooseMode={chooseMode} openSec={openSec} setOpenSec={setOpenSec}/>,
+    ask:<Ask st={st} chatId={chatId} setChatId={setChatId}/>,
+    glossary:<Glossary key={term?.term} jump={term} onBack={()=>{ setLearnNav({...term.from, sub:undefined, keywords:true}); setTerm(null); setTab("learn"); }}/>,
     more:<More st={st} up={up}/>,
   };
-  const tabs = [["learn","Learn","book"],["practice","Practice","check"],["glossary","Glossary","abc"],["more","More","more"]];
-  return (
-    <div style={C.screen}>
-      <main style={{paddingBottom:"calc(96px + env(safe-area-inset-bottom))"}}>{screens[tab]}</main>
-      <nav style={{position:"fixed", bottom:0, left:0, right:0, zIndex:30, background:"var(--tab)", backdropFilter:"saturate(180%) blur(20px)", WebkitBackdropFilter:"saturate(180%) blur(20px)", borderTop:"1px solid var(--sep)", paddingBottom:"env(safe-area-inset-bottom)"}}>
-        <div style={{maxWidth:520, margin:"0 auto", display:"flex"}}>
+  const tabs = [["learn","Learn","book"],["practice","Practice","check"],["ask","Ask AI","ask"],["glossary","Glossary","abc"],["more","More","more"]];
+  return shared(
+    <div className="shell">
+      <Backdrop/>
+      <main className="shell-main">{screens[tab]}</main>
+      <nav className="tabbar">
+        <div className="tabbar-in">
+          <span className="app-name">ISTQB Study</span>
+          <button onClick={()=>setHome(true)}><i><Icon name="grid" size={22}/></i>Courses</button>
           {tabs.map(([id,label,icon]) => (
-            <button key={id} onClick={()=>{ if (id==="learn" && tab==="learn") setLearnNav(null); setTab(id); }} aria-current={tab===id?"page":undefined}
-              style={{flex:1, minHeight:56, display:"flex", flexDirection:"column", alignItems:"center", justifyContent:"center", gap:2, color:tab===id?"var(--brand)":"var(--ink3)", fontSize:11, fontWeight:600}}>
-              <Icon name={icon} size={24} stroke={tab===id?2.3:1.8}/>{label}
+            <button key={id} onClick={()=>{ if (id==="learn" && tab==="learn") setLearnNav(null); if (id==="ask" && tab==="ask") setChatId(null); setTerm(null); setTab(id); }} aria-current={tab===id?"page":undefined}>
+              <i><Icon name={icon} size={22}/></i>{label}
             </button>
           ))}
         </div>
@@ -285,28 +468,60 @@ export default function App() {
   );
 }
 
+/* ═════════════ Courses ═════════════ */
+/* The start page. Each course has its own notes, exams, glossary and progress */
+function Home({progress, onPick}) {
+  return (
+    <main className="home">
+      <header><h1>Choose your ISTQB course</h1><p style={{fontSize:17, lineHeight:1.45, color:"var(--ink2)", margin:"6px 0 0"}}>start your journey to becoming certified</p></header>
+      <div className="cards">{COURSES.map(c => {
+        const own = {...PROGRESS, ...progress[c.id]}, topics = c.sections.flatMap(s=>s.subsections.map(x=>`${s.id}|${x.id}`));
+        const read = topics.filter(k=>own.read[k]).length, best = Math.max(-1, ...c.exams.filter(e=>e.minutes).map(e=>bestPct(own, e.id) ?? -1));
+        const started = read>0 || own.bookmark || Object.keys(own.scores).length>0 || Object.keys(own.daily).length>0;
+        return (
+          <button key={c.id} onClick={()=>onPick(c.id)}>
+            <span className="cover" data-tone={c.tone}><Art tone={c.tone}/></span>
+            <span className="about">
+            <span style={{display:"flex", alignItems:"center", gap:14, width:"100%"}}>
+              <span style={{flex:1, minWidth:0}}>
+                <span style={{display:"block", fontFamily:"var(--disp)", fontSize:20, fontWeight:600, lineHeight:1.2}}>{c.name}</span>
+                <span style={{...C.small, display:"block", marginTop:2}}>{c.code}</span>
+              </span>
+              <Icon name="chev" size={20} color="var(--ink3)"/>
+            </span>
+            <span style={{display:"block", width:"100%", margin:"auto 0 8px", paddingTop:14}}><Bar pct={read/topics.length*100}/></span>
+            <span style={C.small}>{started ? `${read} of ${topics.length} topics read${best<0 ? "" : ` · Best exam: ${best}%`}` : "Not started yet"}</span>
+            </span>
+          </button>
+        );
+      })}</div>
+    </main>
+  );
+}
+
 /* ═════════════ Onboarding ═════════════ */
 function Onboarding({onDone}) {
   const [i, setI] = useState(0);
   const slides = [
-    {icon:"book", title:"Learn the v3.0 syllabus", text:"All 3 chapters and 11 sections in short, readable summaries, with every learning objective and K-level."},
-    {icon:"check", title:"Practise like the real exam", text:"A full mock exam, chapter question sets, instant explanations and a review of every answer."},
+    {icon:"book", title:"Learn the syllabus", text:"Every section in short, readable notes, with all learning objectives and K-levels."},
+    {icon:"check", title:"Practise like the real exam", text:"Take the official ISTQB sample exams and see the answers when you finish. Between exams, practise each section with instant explanations."},
+    {icon:"ask", title:"Ask when you’re stuck", text:"Ask AI about any topic, or about a question you have just answered, and get an explanation in plain words."},
     {icon:"target", title:"Fix your weak spots", text:"Every wrong answer is saved, so you can practise exactly the questions you missed."},
   ];
   const last = i===slides.length-1;
   return (
     <div style={{...C.screen, display:"flex", flexDirection:"column", padding:"calc(24px + env(safe-area-inset-top)) 24px calc(24px + env(safe-area-inset-bottom))"}}>
-      <div style={{display:"flex", justifyContent:"flex-end", minHeight:44}}>{!last && <button onClick={()=>onDone()} style={{color:"var(--brand)", fontSize:17, padding:"0 6px"}}>Skip</button>}</div>
+      <div style={{display:"flex", justifyContent:"flex-end", minHeight:44}}>{!last && <button onClick={onDone} style={{color:"var(--brand)", fontSize:17, padding:"0 6px"}}>Skip</button>}</div>
       <div key={i} style={{flex:1, display:"flex", flexDirection:"column", justifyContent:"center", animation:"up .35s ease"}}>
-        <div style={{width:120, height:120, borderRadius:32, background:"var(--brand)", display:"flex", alignItems:"center", justifyContent:"center", marginBottom:32, boxShadow:"0 18px 40px rgba(30,79,216,.35)"}}><Icon name={slides[i].icon} size={60} color="#fff" stroke={1.8}/></div>
-        <div style={{fontSize:13, fontWeight:700, color:"var(--brand)", marginBottom:8}}>Test Manager Exam Prep · CTAL-TM v3.0</div>
+        <div style={{width:120, height:120, borderRadius:36, background:"var(--band)", display:"flex", alignItems:"center", justifyContent:"center", marginBottom:32}}><Icon name={slides[i].icon} size={60} color="var(--band-ink)" stroke={1.8}/></div>
+        <div style={{fontSize:13, fontWeight:700, color:"var(--brand)", marginBottom:8}}>ISTQB Study</div>
         <h1 style={{...C.h1, marginBottom:14}}>{slides[i].title}</h1>
         <p style={{fontSize:18, color:"var(--ink2)", lineHeight:1.5}}>{slides[i].text}</p>
       </div>
       <div style={{display:"flex", justifyContent:"center", gap:8, marginBottom:20}}>
         {slides.map((_,j)=><span key={j} style={{width:j===i?22:8, height:8, borderRadius:4, background:j===i?"var(--brand)":"var(--sep)", transition:"width .25s"}}/>)}
       </div>
-      <Btn onClick={()=>last?onDone():setI(i+1)}>{last?"Start studying":"Continue"}</Btn>
+      <Btn onClick={()=>last?onDone():setI(i+1)}>{last?"Choose a course":"Continue"}</Btn>
     </div>
   );
 }
@@ -316,24 +531,26 @@ const lastPct = (st,id) => st.scores[id]?.[0]?.pct;
 const bestPct = (st,id) => { const h=st.scores[id]; return h&&h.length ? Math.max(...h.map(x=>x.pct)) : undefined; };
 
 /* ═════════════ Learn ═════════════ */
-const ALL_SECS = SYLLABUS_SECTIONS.flatMap(ch=>ch.sections.map(s=>({ch:ch.ch, id:s.id, title:s.title})));
-function KeywordBlock({ch, c, cs}) {
-  const [open, setOpen] = useState(false);
-  const words = ch.keywords.split(/,\s*/).filter(Boolean), dom = (ch.domainKeywords||"").split(/,\s*/).filter(Boolean);
-  const shown = open ? words : words.slice(0,8);
-  return (<>
-    <div style={C.label}>Chapter {ch.ch} keywords</div>
+function KeywordBlock({ch, openTerm, focus}) {
+  const course = useCourse(), box = useRef(null);
+  const [open, setOpen] = useState(!!focus);
+  useEffect(() => { if (focus) setTimeout(()=>box.current?.scrollIntoView({block:"start"}), 60); }, [focus]);
+  const termOf = useMemo(() => { const m = {}; course.glossary.forEach(g => [g.term, ...(g.aka||[])].forEach(n => { m[n.toLowerCase()] = g.term; })); return w => m[w.toLowerCase()]; }, [course]);
+  const split = t => (t||"").split(/,\s*/).filter(Boolean), words = split(ch.keywords), special = split(ch.domainKeywords);
+  const list = ws => <div className="words">{ws.map(w => termOf(w) ? <button key={w} onClick={()=>openTerm(termOf(w))}>{w}</button> : <span key={w} style={{fontSize:14, padding:"8px 13px"}}>{w}</span>)}</div>;
+  const total = words.length+special.length, full = open || total<=8;
+  return (<div ref={box} style={{scrollMarginTop:"calc(var(--top, 0px) + 60px)"}}>
+    <h2 style={C.label}>Section {ch.ch} keywords</h2>
     <div style={{...C.card, padding:14}}>
-      <div style={{display:"flex", flexWrap:"wrap", gap:6}}>
-        {shown.map(w=><span key={w} style={{fontSize:13, padding:"5px 10px", borderRadius:20, background:"var(--card2)", color:"var(--ink)"}}>{w}</span>)}
-        {open && dom.map(w=><span key={w} style={{fontSize:13, padding:"5px 10px", borderRadius:20, background:cs, color:c, fontWeight:600}}>{w}</span>)}
-      </div>
-      {(words.length>8 || dom.length>0) && <button onClick={()=>setOpen(!open)} style={{marginTop:10, color:"var(--brand)", fontSize:15, fontWeight:600, minHeight:36}}>{open?"Show fewer":`Show all ${words.length+dom.length} keywords`}</button>}
+      <p style={{...C.small, marginBottom:10}}>Tap a word to see its meaning in the glossary.</p>
+      {full ? words.length>0 && list(words) : list([...words, ...special].slice(0,8))}
+      {full && special.length>0 && <><h3 style={{fontSize:14, fontWeight:600, margin:words.length?"16px 0 8px":"0 0 8px"}}>{course.specialKeywords||"Domain-specific keywords"}</h3>{list(special)}</>}
+      {total>8 && <button onClick={()=>setOpen(!open)} style={{marginTop:10, color:"var(--brand)", fontSize:15, fontWeight:600, minHeight:44}}>{open?"Show fewer":`Show all ${total} keywords`}</button>}
     </div>
-  </>);
+  </div>);
 }
 function SectionPager({sec, setNav}) {
-  const i = ALL_SECS.findIndex(x=>x.id===sec.id), prev = ALL_SECS[i-1], next = ALL_SECS[i+1];
+  const all = useCourse().sections, i = all.findIndex(x=>x.id===sec.id), prev = all[i-1], next = all[i+1];
   const card = (x, dir) => x ? (
     <button className="press" onClick={()=>setNav({ch:x.ch, sec:x.id})} style={{...C.card, flex:1, textAlign:dir==="next"?"right":"left", padding:"12px 14px", minHeight:64}}>
       <div style={{fontSize:12, color:"var(--ink3)", fontWeight:650}}>{dir==="next"?"Next →":"← Previous"}</div>
@@ -341,43 +558,69 @@ function SectionPager({sec, setNav}) {
     </button>) : <div style={{flex:1}}/>;
   return <div style={{display:"flex", gap:10, marginTop:24}}>{card(prev,"prev")}{card(next,"next")}</div>;
 }
-function Learn({st, up, nav, setNav, start}) {
+const sectionQuiz = (course, sec) => ({title:`${sec.id} ${sec.title}`, questions:course.sectionQuiz[sec.id], mode:"practice", seconds:null, setId:`sec-${sec.id}`, kind:"section", key:Date.now()});
+/* The three things a learner most often comes back for */
+function LearnHero({st, setNav, start, goPractice}) {
+  const course = useCourse();
+  const topics = course.sections.flatMap(s => s.subsections.map(x => ({key:`${s.id}|${x.id}`, ch:s.ch, sec:s.id, title:x.title})));
+  const read = topics.filter(t=>st.read[t.key]).length, mark = st.bookmark, next = topics.find(t=>!st.read[t.key]) || topics[0];
+  const go = mark ? {ch:mark.ch, sec:mark.sec, sub:mark.sub} : {ch:next.ch, sec:next.sec, sub:next.key};
+  const best = Math.max(-1, ...course.exams.filter(e=>e.minutes).map(e=>bestPct(st,e.id) ?? -1)), today = st.daily[todayStr()];
+  const actions = [
+    ["book", mark || read ? "Continue" : "Start reading", mark ? mark.label : `${next.sec} ${next.title}`, ()=>setNav(go)],
+    ["target", "Daily quiz", today===undefined ? "12 questions" : `Done today, ${today}%`, ()=>start(dailyQuiz(course, st))],
+    ["check", "Exams", best<0 ? "Not taken yet" : `Best: ${best}%`, goPractice],
+  ];
+  return (
+    <header className="band"><Art tone={course.tone} className="band-art" align="xMaxYMid"/><div className="hero">
+      <div>
+        <h1>{course.name}</h1>
+        <div className="kick" style={{margin:"2px 0 10px"}}>{course.code} · {read} of {topics.length} topics read</div>
+        <div style={{height:8, borderRadius:4, background:"var(--band-soft)", overflow:"hidden"}}><div style={{height:"100%", width:`${read/topics.length*100}%`, borderRadius:4, background:"var(--band-ink)"}}/></div>
+      </div>
+      <div className="quick">{actions.map(([icon,title,sub,onClick]) => <button key={title} className="press" onClick={onClick}><Icon name={icon} size={20}/><b>{title}</b><span>{sub}</span></button>)}</div>
+    </div></header>
+  );
+}
+function Learn({st, up, nav, setNav, start, goPractice, openTerm}) {
+  const course = useCourse();
+  const ai = useAI();
   const [view, setView] = useState("full");
   const [open, setOpen] = useState({});
   const subRefs = useRef({});
   useEffect(() => { if (nav?.sub) { setView(nav.sub.startsWith("lo|")?"lo":"full"); setOpen(o=>({...o,[nav.sub]:true})); setTimeout(()=>subRefs.current[nav.sub]?.scrollIntoView({behavior:"smooth", block:"start"}), 120); } }, [nav]);
 
   if (nav) {
-    const ch = SYLLABUS_SECTIONS.find(c=>c.ch===nav.ch), sec = ch.sections.find(s=>s.id===nav.sec);
+    const ch = course.syllabus.find(c=>c.ch===nav.ch), sec = ch.sections.find(s=>s.id===nav.sec);
     const [c, cs] = CH_COLORS[ch.ch];
     const items = view==="full" ? sec.subsections.map(s=>({key:`${sec.id}|${s.id}`, title:`${s.id.replace(" Intro","")} ${s.title}`, body:s.content, readable:true}))
                                 : sec.loAnswers.map(l=>({key:`lo|${l.id}`, title:l.q, tag:l.id, body:l.a}));
     const readN = sec.subsections.filter(s=>st.read[`${sec.id}|${s.id}`]).length;
-    const mini = MINI[sec.id];
+    const mini = course.sectionQuiz[sec.id];
     return (
-      <div>
+      <div className="read">
         <NavBar title={`${sec.id} ${sec.title}`} onBack={()=>setNav(null)} backLabel="Learn"/>
         <div style={{...C.pad, paddingTop:18}}>
-          <Pill color={c} bg={cs}>Chapter {ch.ch} · Section {sec.id}</Pill>
+          <Pill color={c} bg={cs}>Section {sec.id}</Pill>
           <h1 style={{...C.h1, fontSize:28, margin:"10px 0 4px"}}>{sec.title}</h1>
           <div style={C.small}>{readN} of {sec.subsections.length} topics read</div>
           <div style={{marginTop:10}}><Bar pct={readN/sec.subsections.length*100} color={c}/></div>
 
           <div style={C.label}>Learning objectives</div>
           <Group style={{padding:"6px 16px"}}>
-            {sec.los.map((lo,i) => { const m=lo.match(/^(TM-\S+)\s+\((K\d)\)\s+(.*)$/); return (
+            {sec.los.map((lo,i) => { const m=lo.match(/^([A-Za-z]+-\S+)\s+\((K\d)\)\s+(.*)$/); return (
               <div key={i} style={{display:"flex", gap:12, alignItems:"flex-start", padding:"12px 0", borderTop:i?"1px solid var(--sep)":"none"}}>
                 <span style={{flex:"none", width:34, height:24, borderRadius:12, background:cs, color:c, fontSize:12, fontWeight:750, display:"flex", alignItems:"center", justifyContent:"center", marginTop:1}}>{m?m[2]:""}</span>
                 <div style={{fontSize:15, lineHeight:1.45}}><div style={{fontSize:12, color:"var(--ink3)", fontWeight:650, marginBottom:1}}>{m?m[1]:""}</div>{m?m[3]:lo}</div>
               </div>);})}
           </Group>
-          {mini && <Btn kind="secondary" style={{marginTop:12}} onClick={()=>start({title:`Quick check · ${sec.id}`, questions:mini, mode:"practice", seconds:null, kind:"mini", key:Date.now()})}>Quick check · {mini.length} questions</Btn>}
+          {mini.length>0 && <Btn kind="secondary" style={{marginTop:12}} onClick={()=>start(sectionQuiz(course, sec))}>Section questions · {mini.length}</Btn>}
 
-          <div style={{margin:"22px 0 12px"}}><Segmented value={view} onChange={setView} options={[["full","Summary"],["lo","LO answers"]]}/></div>
+          <div style={{margin:"22px 0 12px"}}><Segmented value={view} onChange={setView} options={[["full","Topics"],["lo","Summary"]]}/></div>
           {items.map(it => {
             const isOpen = open[it.key], isRead = st.read[it.key];
             return (
-              <div key={it.key} ref={el=>subRefs.current[it.key]=el} style={{...C.card, marginBottom:10, overflow:"hidden", scrollMarginTop:70}}>
+              <div key={it.key} ref={el=>subRefs.current[it.key]=el} style={{...C.card, marginBottom:10, overflow:"hidden", scrollMarginTop:"calc(var(--top, 0px) + 70px)"}}>
                 <button onClick={()=>setOpen(o=>({...o,[it.key]:!o[it.key]}))} aria-expanded={!!isOpen} style={{display:"flex", width:"100%", textAlign:"left", alignItems:"center", gap:12, padding:"14px 16px", minHeight:56}}>
                   {it.readable && <span style={{width:24, height:24, borderRadius:12, flex:"none", display:"flex", alignItems:"center", justifyContent:"center", background:isRead?"var(--ok)":"transparent", border:isRead?"none":"2px solid var(--sep)"}}>{isRead && <Icon name="tick" size={15} color="#fff" stroke={3}/>}</span>}
                   <div style={{flex:1}}>
@@ -389,7 +632,8 @@ function Learn({st, up, nav, setNav, start}) {
                 {isOpen && (
                   <div style={{padding:"0 16px 16px", fontSize:16, lineHeight:1.6, color:"var(--ink2)", animation:"fade .2s"}}>
                     <RichText text={it.body}/>
-                    <div style={{display:"flex", gap:10, marginTop:16}}>
+                    <Btn kind="secondary" style={{marginTop:16, minHeight:46}} onClick={()=>ai.open(topicAbout(sec, it))}><AskLabel>Ask AI about this topic</AskLabel></Btn>
+                    <div style={{display:"flex", gap:10, marginTop:10}}>
                       {it.readable && <Btn kind={isRead?"plain":"ok"} style={{minHeight:44, fontSize:15}} onClick={()=>up(p=>{const r={...p.read}; if(isRead) delete r[it.key]; else r[it.key]=true; return {read:r};})}>{isRead?"Mark as unread":"Mark as read"}</Btn>}
                       <Btn kind="plain" style={{minHeight:44, fontSize:15, width:it.readable?"auto":"100%", flex:"none", padding:"0 14px"}} aria-label="Bookmark" onClick={()=>up(()=>({bookmark:{ch:ch.ch, sec:sec.id, sub:it.key, label:it.title}}))}>
                         <Icon name="bookmark" size={20} color={st.bookmark?.sub===it.key?"var(--warn)":"var(--ink2)"}/>
@@ -401,7 +645,7 @@ function Learn({st, up, nav, setNav, start}) {
             );
           })}
 
-          <KeywordBlock ch={ch} c={c} cs={cs}/>
+          <KeywordBlock ch={ch} openTerm={openTerm} focus={nav.keywords}/>
           <SectionPager sec={sec} setNav={setNav}/>
         </div>
       </div>
@@ -410,10 +654,10 @@ function Learn({st, up, nav, setNav, start}) {
 
   return (
     <div>
-      <LargeTitle title="Learn" kicker="CTAL-TM syllabus v3.0"/>
+      <LearnHero st={st} setNav={setNav} start={start} goPractice={goPractice}/>
       <div style={C.pad}>
-        {st.bookmark && <Group style={{marginTop:6}}><Row left={<div style={{width:32, height:32, borderRadius:9, background:"var(--warn-soft)", display:"flex", alignItems:"center", justifyContent:"center"}}><Icon name="bookmark" size={18} color="var(--warn)"/></div>} title="Continue reading" sub={st.bookmark.label} onClick={()=>setNav({ch:st.bookmark.ch, sec:st.bookmark.sec, sub:st.bookmark.sub})} last/></Group>}
-        {SYLLABUS_SECTIONS.map(ch => {
+        <div className="grid3">
+        {course.syllabus.map(ch => {
           const [c, cs] = CH_COLORS[ch.ch];
           const subs = ch.sections.flatMap(s=>s.subsections.map(x=>`${s.id}|${x.id}`)), rn = subs.filter(k=>st.read[k]).length;
           return (
@@ -421,7 +665,7 @@ function Learn({st, up, nav, setNav, start}) {
               <div style={{display:"flex", alignItems:"center", gap:12, margin:"20px 4px 10px"}}>
                 <Ring pct={rn/subs.length*100} size={44} stroke={5} color={c}><span style={{fontSize:13}}>{ch.ch}</span></Ring>
                 <div style={{flex:1}}>
-                  <div style={{fontSize:20, fontWeight:750}}>{ch.chTitle}</div>
+                  <div style={{fontFamily:"var(--disp)", fontSize:21, fontWeight:600, lineHeight:1.2}}>{ch.chTitle}</div>
                   <div style={C.small}>{ch.time} · {rn}/{subs.length} topics read</div>
                 </div>
               </div>
@@ -430,90 +674,111 @@ function Learn({st, up, nav, setNav, start}) {
                   const r = s.subsections.filter(x=>st.read[`${s.id}|${x.id}`]).length, done = r===s.subsections.length;
                   return <Row key={s.id} onClick={()=>setNav({ch:ch.ch, sec:s.id})} last={i===ch.sections.length-1}
                     left={<div style={{width:36, height:36, borderRadius:10, background:done?c:cs, color:done?"#fff":c, fontSize:13, fontWeight:800, display:"flex", alignItems:"center", justifyContent:"center"}}>{done?<Icon name="tick" size={18} stroke={3}/>:s.id}</div>}
-                    title={s.title} sub={`${s.los.length} learning objectives · ${r}/${s.subsections.length} read`}/>;
+                    title={s.title} sub={`${s.los.length} learning objective${s.los.length===1?"":"s"} · ${r}/${s.subsections.length} read`}/>;
                 })}
               </Group>
             </div>
           );
         })}
+        </div>
       </div>
     </div>
   );
 }
 
 /* ═════════════ Practice ═════════════ */
-function Practice({st, start, chooseMode}) {
-  const mockLast = lastPct(st, MOCK.id);
+const SquareIcon = ({name, tone}) => <div style={{width:40, height:40, flex:"none", borderRadius:12, background:`var(--${tone}-soft)`, display:"flex", alignItems:"center", justifyContent:"center"}}><Icon name={name} size={22} color={`var(--${tone})`}/></div>;
+function dailyQuiz(course, st) {
+  const own = Object.values(course.sectionQuiz).flat(), miss = shuffle(st.mistakes.map(id=>course.pool[id]).filter(Boolean)).slice(0,5);
+  const rest = shuffle(own.filter(q=>!miss.includes(q))).slice(0,12-miss.length);
+  return {title:"Daily quiz", questions:shuffle([...miss,...rest]), mode:"practice", seconds:null, kind:"daily", key:Date.now()};
+}
+function Practice({st, start, chooseMode, openSec, setOpenSec}) {
+  const course = useCourse();
+  const full = course.exams.filter(e=>e.minutes), short = course.exams.filter(e=>!e.minutes);
+  const own = Object.values(course.sectionQuiz).flat(), missed = st.mistakes.map(id=>course.pool[id]).filter(Boolean);
   return (
     <div>
-      <LargeTitle title="Practice" kicker="Exam questions"/>
-      <div style={C.pad}>
-        <div style={{...C.card, padding:20, background:"var(--ink)", color:"var(--bg)", boxShadow:"none"}}>
-          <div style={{display:"flex", alignItems:"center", gap:14}}>
+      <LargeTitle title="Practice" kicker={`${course.code} · ${course.name}`}/>
+      <div style={C.pad} className="grid2 practice">
+        <div style={{gridArea:"a"}}>
+        <div style={C.label}>Official ISTQB sample exams</div>
+        {full.map(e => { const last = st.scores[e.id]?.[0]; return (
+          <button key={e.id} className="press" onClick={()=>chooseMode({...e, kind:"exam"})} style={{display:"flex", alignItems:"center", gap:14, width:"100%", textAlign:"left", padding:full.length>2?"12px 18px":18, marginBottom:10, borderRadius:20, background:"var(--panel)", color:"#fff"}}>
             <div style={{flex:1}}>
-              <div style={{fontSize:13, fontWeight:600, opacity:.7}}>Exam conditions</div>
-              <div style={{fontSize:24, fontWeight:800, margin:"2px 0 4px"}}>Full mock exam</div>
-              <div style={{fontSize:14, opacity:.75}}>50 questions · 88 points · 120 min</div>
+              <div style={{fontFamily:"var(--disp)", fontSize:full.length>2?20:26, fontWeight:600, marginBottom:4}}>{e.name}</div>
+              <div style={{fontSize:14, opacity:.85}}>{e.questions.length} questions · {e.points} points · {e.minutes} min</div>
+              <div style={{fontSize:14, opacity:.85}}>Answers shown when you finish</div>
             </div>
-            <Ring pct={mockLast||0} size={70} stroke={7} color="var(--accent)" track="rgba(127,127,127,.35)"><span style={{fontSize:mockLast===undefined?11:16, textAlign:"center", lineHeight:1.1, opacity:mockLast===undefined?.7:1}}>{mockLast===undefined?<>Not<br/>taken</>:`${mockLast}%`}</span></Ring>
-          </div>
-          <div style={{display:"flex", gap:10, marginTop:16}}>
-            <Btn kind="plain" style={{background:"rgba(127,127,127,.25)", color:"inherit"}} onClick={()=>start({title:"Mock exam", questions:MOCK.questions, mode:"practice", seconds:null, setId:MOCK.id, kind:"set", key:Date.now()})}>Practice</Btn>
-            <Btn style={{background:"var(--accent)"}} onClick={()=>start({title:"Mock exam", questions:MOCK.questions, mode:"exam", seconds:MOCK.seconds, setId:MOCK.id, kind:"set", key:Date.now()})}>Start timed</Btn>
-          </div>
-        </div>
-
-        <div style={C.label}>By chapter</div>
-        <Group>
-          {CM_SETS.map((s,i) => {
-            const [c,cs] = CH_COLORS[i+1]; const p = lastPct(st,s.id), b = bestPct(st,s.id);
-            return <Row key={s.id} onClick={()=>chooseMode({...s, color:c, soft:cs})} last={i===2}
-              left={<Ring pct={p||0} size={40} stroke={4} color={c}><span style={{fontSize:12, color:c}}>{i+1}</span></Ring>}
-              title={<><span style={{display:"block", fontSize:12, fontWeight:700, color:c, marginBottom:1}}>{s.name}</span>{s.title}</>} sub={`${s.questions.length} questions${b!==undefined?` · best ${b}% · last ${p}%`:""}`}/>;
-          })}
-        </Group>
+            <Ring pct={last?.pct||0} size={full.length>2?52:62} stroke={6} color="var(--accent)" track="rgba(127,127,127,.35)"><span style={{fontSize:last?15:11, textAlign:"center", lineHeight:1.1, opacity:last?1:.75}}>{last?`${last.pct}%`:<>Not<br/>taken</>}</span></Ring>
+          </button>); })}
+        {short.length>0 && <Group>{short.map((e,i) => { const last = st.scores[e.id]?.[0]; return <Row key={e.id} onClick={()=>chooseMode({...e, kind:"exam"})} last={i===short.length-1} left={<SquareIcon name="check" tone="brand"/>} title={e.name} sub={`${e.questions.length} questions${last?` · last ${last.pct}%`:""} · answers when you finish`}/>; })}</Group>}
 
         <div style={C.label}>Quick sessions</div>
         <Group>
-          <Row onClick={()=>{ const miss = shuffle(st.mistakes.map(id=>POOL[id]).filter(Boolean)).slice(0,5); const rest = shuffle(Object.values(POOL).filter(q=>!miss.includes(q) && !q.q.includes("[[img:"))).slice(0,12-miss.length); start({title:"Daily quiz", questions:shuffle([...miss,...rest]), mode:"practice", seconds:null, kind:"daily", key:Date.now()}); }}
-            left={<div style={{width:40, height:40, borderRadius:12, background:"var(--ok-soft)", display:"flex", alignItems:"center", justifyContent:"center"}}><Icon name="target" size={22} color="var(--ok)"/></div>}
+          <Row onClick={()=>start(dailyQuiz(course, st))} left={<SquareIcon name="target" tone="ok"/>}
             title="Daily quiz" sub={st.daily[todayStr()]!==undefined?`Done today · ${st.daily[todayStr()]}% · tap for another round`:"12 mixed questions · explanations after each"}/>
-          <Row onClick={()=>start({title:"Quick quiz", questions:shuffle(MOCK_QS).slice(0,20), mode:"exam", seconds:30*60, kind:"quick", reshuffle:true, key:Date.now()})}
-            left={<div style={{width:40, height:40, borderRadius:12, background:"var(--warn-soft)", display:"flex", alignItems:"center", justifyContent:"center"}}><Icon name="clock" size={22} color="var(--warn)"/></div>}
-            title="Quick quiz" sub="20 random questions · 30 min"/>
-          <Row last onClick={st.mistakes.length?()=>start({title:"Review mistakes", questions:shuffle(st.mistakes.map(id=>POOL[id]).filter(Boolean)), mode:"practice", seconds:null, kind:"mistakes", key:Date.now()}):undefined}
-            left={<div style={{width:40, height:40, borderRadius:12, background:"var(--bad-soft)", display:"flex", alignItems:"center", justifyContent:"center"}}><Icon name="retry" size={22} color="var(--bad)"/></div>}
-            title="My mistakes" sub={st.mistakes.length?`${st.mistakes.length} questions to review`:"No mistakes saved yet"} chevron={!!st.mistakes.length}/>
+          <Row onClick={()=>start({title:"Quick quiz", questions:shuffle(own).slice(0,20), mode:"exam", seconds:30*60, kind:"quick", reshuffle:true, key:Date.now()})}
+            left={<SquareIcon name="clock" tone="warn"/>} title="Quick quiz" sub="20 section questions · 30 min · answers at the end"/>
+          <Row last onClick={missed.length?()=>start({title:"Review mistakes", questions:shuffle(missed), mode:"practice", seconds:null, kind:"mistakes", key:Date.now()}):undefined}
+            left={<SquareIcon name="retry" tone="bad"/>} title="My mistakes" sub={missed.length?`${missed.length} question${missed.length===1?"":"s"} to review`:"No mistakes saved yet"} chevron={!!missed.length}/>
         </Group>
-        <p style={{...C.small, margin:"14px 4px 0", fontSize:12, color:"var(--ink3)"}}>Practice shows the answer and explanation after each question. Timed mode works like the real exam: results at the end, pass mark 65%.</p>
+        </div>
+
+        <div style={{gridArea:"b"}}>
+        <div style={C.label}>Questions by section</div>
+        {course.syllabus.map(ch => {
+          const [c,cs] = CH_COLORS[ch.ch], on = !!openSec[ch.ch], subs = course.sections.filter(s=>s.ch===ch.ch);
+          const n = subs.reduce((a,s)=>a+course.sectionQuiz[s.id].length, 0), done = subs.filter(s=>lastPct(st,`sec-${s.id}`)!==undefined).length;
+          return (
+            <Group key={ch.ch} style={{marginBottom:10}}>
+              <h3><button aria-expanded={on} onClick={()=>setOpenSec(o=>({...o,[ch.ch]:!o[ch.ch]}))} style={{display:"flex", alignItems:"center", gap:12, width:"100%", minHeight:64, padding:"12px 16px", textAlign:"left"}}>
+                <span style={{width:40, height:40, flex:"none", borderRadius:12, background:cs, color:c, fontFamily:"var(--disp)", fontSize:20, fontWeight:600, display:"flex", alignItems:"center", justifyContent:"center"}}>{ch.ch}</span>
+                <span style={{flex:1, minWidth:0}}>
+                  <span style={{display:"block", fontSize:16, fontWeight:600}}>{ch.chTitle}</span>
+                  <span style={{display:"block", fontSize:13, fontWeight:400, color:"var(--ink2)", marginTop:2}}>{n} questions · {done} of {subs.length} subsections practised</span>
+                </span>
+                <span style={{transform:on?"rotate(90deg)":"none", transition:"transform .2s", display:"flex"}}><Icon name="chev" size={18} color="var(--ink3)"/></span>
+              </button></h3>
+              {on && <div style={{borderTop:"1px solid var(--sep)"}}>{subs.map((s,i) => {
+                const p = lastPct(st,`sec-${s.id}`), b = bestPct(st,`sec-${s.id}`);
+                return <Row key={s.id} onClick={()=>start(sectionQuiz(course, s))} last={i===subs.length-1}
+                  left={<Ring pct={p||0} size={40} stroke={4} color={c} track={cs}><span style={{fontSize:12, color:c}}>{s.id}</span></Ring>}
+                  title={s.title} sub={`${course.sectionQuiz[s.id].length} questions${b!==undefined?` · best ${b}% · last ${p}%`:""}`}/>;
+              })}</div>}
+            </Group>);
+        })}
+        <p style={{...C.small, margin:"10px 4px 0"}}>Written for this app from the syllabus, not by ISTQB. You see the explanation after each question.</p>
+        </div>
       </div>
     </div>
   );
 }
+const ModeButton = ({icon, tone, title, sub, onClick}) => (
+  <button className="press" onClick={onClick} style={{...C.card, display:"flex", gap:14, alignItems:"center", width:"100%", textAlign:"left", padding:16, marginBottom:10}}>
+    <SquareIcon name={icon} tone={tone}/>
+    <div style={{flex:1}}><div style={{fontSize:17, fontWeight:650}}>{title}</div><div style={C.small}>{sub}</div></div>
+    <Icon name="chev" size={18} color="var(--ink3)"/>
+  </button>
+);
+/* Official exams never show answers during the exam */
 function ModeSheet({set, onClose, start, st}) {
   if (!set) return null;
-  const mins = Math.max(10, Math.ceil(set.questions.length*1.8)), pts = set.questions.reduce((a,q)=>a+q.pts,0);
+  const mins = set.minutes, pts = set.questions.reduce((a,q)=>a+q.pts,0);
   const hist = st.scores[set.id]||[];
-  const go = (mode) => start({title:`${set.name} · ${set.title}`, questions:set.questions, mode, seconds:mode==="exam"?mins*60:null, setId:set.id, kind:"set", key:Date.now()});
+  const go = (mode, timed) => start({title:set.name, questions:set.questions, mode, seconds:timed?mins*60:null, setId:set.id, kind:set.kind, passPoints:set.passPoints, source:set.source, key:Date.now()});
   return (
-    <Sheet open onClose={onClose} title={`${set.name} · ${set.title}`}>
-      <div style={{textAlign:"center", ...C.small, marginTop:-8, marginBottom:16}}>{set.questions.length} questions · {pts} points</div>
+    <Sheet open onClose={onClose} title={set.name}>
+      <div style={{textAlign:"center", ...C.small, marginBottom:16}}>{set.questions.length} questions · {pts} points{set.passPoints?` · pass with ${set.passPoints}`:""}</div>
       {hist.length>0 && <div style={{...C.card, padding:14, marginBottom:14}}>
         <div style={{fontSize:13, fontWeight:600, color:"var(--ink2)", marginBottom:8}}>Recent scores</div>
         <div style={{display:"flex", gap:6, alignItems:"flex-end", height:60}}>
-          {hist.slice(0,10).reverse().map((h,i)=><div key={i} title={`${h.pct}% · ${h.date}`} style={{flex:1, height:`${Math.max(6,h.pct)}%`, borderRadius:4, background:h.pct>=65?"var(--ok)":"var(--bad)", opacity:.85}}/>)}
+          {hist.slice(0,10).reverse().map((h,i)=><div key={i} title={`${h.pct}% · ${h.date}`} style={{flex:1, height:`${Math.max(6,h.pct)}%`, borderRadius:4, background:passed(h.earned,h.max,set.passPoints)?"var(--ok)":"var(--bad)", opacity:.85}}/>)}
         </div>
       </div>}
-      <button className="press" onClick={()=>go("practice")} style={{...C.card, display:"flex", gap:14, alignItems:"center", width:"100%", textAlign:"left", padding:16, marginBottom:10}}>
-        <div style={{width:44, height:44, borderRadius:12, background:"var(--ok-soft)", display:"flex", alignItems:"center", justifyContent:"center"}}><Icon name="target" color="var(--ok)"/></div>
-        <div style={{flex:1}}><div style={{fontSize:17, fontWeight:650}}>Practice</div><div style={C.small}>No timer · answer and explanation after each question</div></div>
-        <Icon name="chev" size={18} color="var(--ink3)"/>
-      </button>
-      <button className="press" onClick={()=>go("exam")} style={{...C.card, display:"flex", gap:14, alignItems:"center", width:"100%", textAlign:"left", padding:16}}>
-        <div style={{width:44, height:44, borderRadius:12, background:"var(--brand-soft)", display:"flex", alignItems:"center", justifyContent:"center"}}><Icon name="clock" color="var(--brand)"/></div>
-        <div style={{flex:1}}><div style={{fontSize:17, fontWeight:650}}>Timed</div><div style={C.small}>{mins} min · results at the end · pass 65%</div></div>
-        <Icon name="chev" size={18} color="var(--ink3)"/>
-      </button>
+      {set.minutes && <ModeButton icon="clock" tone="brand" title="Timed exam" sub={`${mins} min, like the real exam · answers when you finish`} onClick={()=>go("exam", true)}/>}
+      <ModeButton icon="target" tone="ok" title={set.minutes?"Without time limit":"Start"} sub="No timer · answers when you finish" onClick={()=>go("exam", false)}/>
+      <p style={{fontSize:12, color:"var(--ink2)", margin:"4px 4px 0", lineHeight:1.5}}>{set.source}</p>
       <Btn kind="plain" style={{marginTop:14}} onClick={onClose}>Cancel</Btn>
     </Sheet>
   );
@@ -524,10 +789,11 @@ function QuizFlow({quiz, onDone, onClose, onRetry}) {
   const [phase, setPhase] = useState("run");
   const [result, setResult] = useState(null);
   const [reviewFilter, setReviewFilter] = useState("wrong");
+  useEffect(() => { window.scrollTo(0,0); }, [phase]);
   const finish = (answers) => {
     const items = quiz.questions.map(q=>({q, a:answers[q.id]||[], ok:sameAns(answers[q.id], q.ans)}));
     const max = items.reduce((s,i)=>s+i.q.pts,0), earned = items.reduce((s,i)=>s+(i.ok?i.q.pts:0),0);
-    const res = {items, max, earned, pct:Math.round(earned/max*100), correct:items.filter(i=>i.ok).length};
+    const res = {items, max, earned, pct:Math.round(earned/max*100), pass:passed(earned, max, quiz.passPoints), correct:items.filter(i=>i.ok).length};
     setResult(res); onDone(res); setPhase("results");
   };
   if (phase==="run") return <Runner quiz={quiz} onFinish={finish} onExit={onClose}/>;
@@ -538,7 +804,7 @@ function QuizFlow({quiz, onDone, onClose, onRetry}) {
       <NavBar title="Review" onBack={()=>setPhase("results")} backLabel="Results"/>
       <div style={{...C.pad, paddingTop:14, paddingBottom:40}}>
         <Segmented value={reviewFilter} onChange={setReviewFilter} options={[["wrong",`Wrong (${result.items.filter(i=>!i.ok).length})`],["all",`All (${result.items.length})`]]}/>
-        {list.length===0 && <div style={{textAlign:"center", padding:"50px 0", color:"var(--ink2)"}}>Nothing to review — every answer was correct.</div>}
+        {list.length===0 && <div style={{textAlign:"center", padding:"50px 0", color:"var(--ink2)"}}>Nothing to review. Every answer was correct.</div>}
         {list.map(it => (
           <div key={it.q.id} style={{...C.card, padding:16, marginTop:12}}>
             <div style={{display:"flex", gap:8, alignItems:"center", marginBottom:10, flexWrap:"wrap"}}>
@@ -548,9 +814,10 @@ function QuizFlow({quiz, onDone, onClose, onRetry}) {
             {it.q.scenario && <div style={{fontSize:14, color:"var(--ink2)", marginBottom:8}}><QText text={it.q.scenario}/></div>}
             <div style={{marginBottom:12}}><QStem text={it.q.q} size={16}/></div>
             {it.q.opts.map((o,i)=> <Option key={i} i={i} text={o} state={it.q.ans.includes(i)?"right":it.a.includes(i)?"wrong":"idle"} disabled/>)}
-            <Explain text={it.q.exp}/>
+            <Explain q={it.q}/>
           </div>
         ))}
+        {quiz.source && <p style={{fontSize:12, color:"var(--ink2)", margin:"16px 4px 0", lineHeight:1.5}}>{quiz.source}</p>}
       </div>
     </div>
   );
@@ -572,10 +839,18 @@ function Option({i, text, state, onClick, disabled, multi}) {
     </button>
   );
 }
-const Explain = ({text}) => text ? (
-  <div style={{background:"var(--card2)", borderRadius:14, padding:14, marginTop:4, fontSize:15, lineHeight:1.55, color:"var(--ink2)"}}>
-    <div style={{fontSize:13, fontWeight:700, color:"var(--ink)", marginBottom:6}}>Explanation</div><QText text={text}/>
-  </div>) : null;
+/* Official questions carry ISTQB's own rationale. The study note is always shown as a separate block. */
+function Explain({q}) {
+  const ai = useAI();
+  if (!q.exp && !q.official) return null;
+  const box = {borderRadius:14, padding:14, marginTop:8, fontSize:15, lineHeight:1.55, color:"var(--ink2)", background:"var(--card2)"};
+  const head = (t, sub) => <div style={{fontSize:13, fontWeight:700, color:"var(--ink)", marginBottom:6}}>{t}{sub && <span style={{fontWeight:500, color:"var(--ink2)"}}> · {sub}</span>}</div>;
+  return (<>
+    {q.exp && <div style={box}>{head(q.official?"Study note":"Explanation", q.official?"written for this app, not by ISTQB":"")}<QText text={q.exp}/></div>}
+    {q.official && <div style={box}>{head("Official ISTQB rationale")}{q.official.split("\n").map((l,i)=> l.trim() ? <div key={i} style={{marginBottom:6}}>{l}</div> : null)}</div>}
+    <Btn kind="secondary" style={{marginTop:10, minHeight:46}} onClick={()=>ai.open(questionAbout(q))}><AskLabel>Ask AI about this question</AskLabel></Btn>
+  </>);
+}
 
 function Runner({quiz, onFinish, onExit}) {
   const qs = quiz.questions, practice = quiz.mode==="practice";
@@ -590,7 +865,9 @@ function Runner({quiz, onFinish, onExit}) {
   const doneRef = useRef(false);
   const finish = () => { if (doneRef.current) return; doneRef.current = true; onFinish(ansRef.current); };
   useEffect(() => { if (!quiz.seconds) return; const t=setInterval(()=>setLeft(s=>{ if(s<=1){clearInterval(t); setTimeout(finish,0); return 0;} return s-1; }),1000); return ()=>clearInterval(t); }, []); // eslint-disable-line
-  useEffect(() => { window.scrollTo(0,0); }, [idx]);
+  const area = useRef(null);
+  useEffect(() => { area.current.scrollTop = 0; area.current.focus({preventScroll:true}); }, [idx]);
+  const wheel = e => { area.current.scrollTop += e.deltaY; }; // the bars above and below scroll the question too
 
   const q = qs[idx], ua = answers[q.id]||[], isChecked = practice && checked[q.id];
   const need = q.ans.length, answered = Object.keys(answers).filter(k=>answers[k]?.length).length;
@@ -610,12 +887,12 @@ function Runner({quiz, onFinish, onExit}) {
   const ok = isChecked && sameAns(ua, q.ans);
 
   let primary;
-  if (practice && !isChecked) primary = <Btn disabled={ua.length<need} onClick={()=>setChecked(p=>({...p,[q.id]:true}))}>{ua.length<need ? (need>1?`Select ${need} answers`:"Select an answer") : "Check answer"}</Btn>;
+  if (practice && !isChecked) primary = <Btn disabled={ua.length<need} onClick={()=>setChecked(p=>({...p,[q.id]:true}))}>{ua.length<need ? selectText(need) : "Check answer"}</Btn>;
   else primary = <Btn onClick={next} kind={isLast?"ok":"primary"}>{isLast ? (practice?"See results":"Finish exam") : "Next question"}</Btn>;
 
   return (
-    <div style={{...C.screen, paddingBottom:"calc(150px + env(safe-area-inset-bottom))"}}>
-      <div style={{position:"sticky", top:0, zIndex:20, background:"var(--tab)", backdropFilter:"saturate(180%) blur(20px)", WebkitBackdropFilter:"saturate(180%) blur(20px)", padding:"calc(8px + env(safe-area-inset-top)) 12px 10px", borderBottom:"1px solid var(--sep)"}}>
+    <div style={{position:"fixed", inset:0, display:"flex", flexDirection:"column", background:"var(--bg)"}}>
+      <div onWheel={wheel} style={{flex:"none", background:"var(--tab)", padding:"calc(8px + env(safe-area-inset-top)) 12px 10px", borderBottom:"1px solid var(--sep)"}}>
         <div style={{display:"flex", alignItems:"center", gap:8}}>
           <button onClick={()=>setConfirm("exit")} aria-label="Exit" style={{width:44, height:44, display:"flex", alignItems:"center", justifyContent:"center", borderRadius:22}}><Icon name="close" size={22} color="var(--ink2)"/></button>
           <div style={{flex:1, textAlign:"center"}}>
@@ -625,10 +902,11 @@ function Runner({quiz, onFinish, onExit}) {
           {quiz.seconds ? <Pill color={left<300?"var(--bad)":"var(--ink)"} bg={left<300?"var(--bad-soft)":"var(--card2)"}><Icon name="clock" size={14}/>{fmt(left)}</Pill> : <div style={{width:44}}/>}
           <button onClick={()=>setGrid(true)} aria-label="All questions" style={{width:44, height:44, display:"flex", alignItems:"center", justifyContent:"center"}}><Icon name="grid" size={20} color="var(--ink2)"/></button>
         </div>
-        <div style={{marginTop:8}}><Bar pct={(idx+1)/qs.length*100} h={4}/></div>
+        <div style={{marginTop:8}}><Bar pct={(idx+1)/qs.length*100} h={6} color="var(--band)"/></div>
       </div>
 
-      <div key={q.id} style={{...C.pad, paddingTop:18, animation:"fade .2s"}}>
+      <div ref={area} data-scroll tabIndex={-1} style={{flex:1, minHeight:0, overflowY:"auto", overscrollBehavior:"contain", WebkitOverflowScrolling:"touch", outline:"none"}}>
+      <div key={q.id} style={{maxWidth:"var(--w)", margin:"0 auto", padding:"18px 16px 32px", animation:"fade .2s"}}>
         <div style={{display:"flex", gap:6, flexWrap:"wrap", alignItems:"center", marginBottom:12}}>
           {q.section && <Pill>{q.section}</Pill>}
           {q.lo && <Pill>{q.lo}{q.k?` · ${q.k}`:""}</Pill>}
@@ -637,26 +915,28 @@ function Runner({quiz, onFinish, onExit}) {
         </div>
         {q.scenario && <div style={{...C.card, padding:14, fontSize:15, color:"var(--ink2)", marginBottom:14, borderLeft:"4px solid var(--brand)"}}><strong style={{color:"var(--ink)"}}>Scenario. </strong><QText text={q.scenario}/></div>}
         <div style={{marginBottom:8}}><QStem text={q.q} size={18}/></div>
-        <div style={{fontSize:13, color:"var(--ink3)", marginBottom:16}}>{need>1?`Select ${need} answers`:"Select one answer"}</div>
+        <div style={{fontSize:13, color:"var(--ink3)", marginBottom:16}}>{selectText(need)}</div>
         {q.opts.map((o,i)=> <Option key={i} i={i} text={o} multi={need>1} state={optState(i)} onClick={()=>pick(i)} disabled={isChecked}/>)}
         {isChecked && (<>
           <div style={{display:"flex", alignItems:"center", gap:10, margin:"6px 0 10px", fontSize:17, fontWeight:700, color:ok?"var(--ok)":"var(--bad)"}}>
             <span style={{width:30, height:30, borderRadius:15, background:ok?"var(--ok)":"var(--bad)", display:"flex", alignItems:"center", justifyContent:"center"}}><Icon name={ok?"tick":"close"} size={17} color="#fff" stroke={3}/></span>
-            {ok ? "Correct!" : `Not quite — the answer is ${q.ans.map(a=>"ABCDE"[a]).join(" and ")}`}
+            {ok ? "Correct!" : `Not quite. The answer is ${q.ans.map(a=>"ABCDE"[a]).join(" and ")}`}
           </div>
-          <Explain text={q.exp}/>
+          <Explain q={q}/>
         </>)}
       </div>
 
-      <div style={{position:"fixed", left:0, right:0, bottom:0, zIndex:20, background:"var(--tab)", backdropFilter:"saturate(180%) blur(20px)", WebkitBackdropFilter:"saturate(180%) blur(20px)", borderTop:"1px solid var(--sep)", padding:"12px 16px calc(12px + env(safe-area-inset-bottom))"}}>
-        <div style={{maxWidth:488, margin:"0 auto", display:"flex", gap:10}}>
+      </div>
+
+      <div onWheel={wheel} style={{flex:"none", background:"var(--tab)", borderTop:"1px solid var(--sep)", padding:"12px 16px calc(12px + env(safe-area-inset-bottom))"}}>
+        <div style={{maxWidth:"calc(var(--w) - 32px)", margin:"0 auto", display:"flex", gap:10}}>
           <Btn kind="plain" style={{width:56, flex:"none", padding:0}} disabled={idx===0} onClick={()=>setIdx(idx-1)} aria-label="Previous question"><Icon name="back" size={22}/></Btn>
           {primary}
         </div>
       </div>
 
       <Sheet open={grid} onClose={()=>setGrid(false)} title="All questions">
-        <div style={{...C.small, textAlign:"center", marginTop:-8, marginBottom:14}}>{answered} of {qs.length} answered · {Object.values(flags).filter(Boolean).length} flagged</div>
+        <div style={{...C.small, textAlign:"center", marginBottom:14}}>{answered} of {qs.length} answered · {Object.values(flags).filter(Boolean).length} flagged</div>
         <div style={{display:"grid", gridTemplateColumns:"repeat(auto-fill,minmax(48px,1fr))", gap:8}}>
           {qs.map((qq,i) => { const a=answers[qq.id]?.length, ch=practice&&checked[qq.id], good=ch&&sameAns(answers[qq.id],qq.ans);
             return <button key={qq.id} onClick={()=>{setIdx(i); setGrid(false);}} style={{height:48, borderRadius:12, fontWeight:700, fontSize:15, position:"relative",
@@ -673,10 +953,11 @@ function Runner({quiz, onFinish, onExit}) {
 }
 
 function Results({quiz, r, onReview, onClose, onRetry}) {
-  const pass = r.pct>=65;
+  const pass = r.pass;
   const bySec = {};
   r.items.forEach(i => { const s=i.q.section||"Other"; bySec[s] = bySec[s]||{pts:0,earned:0}; bySec[s].pts+=i.q.pts; if(i.ok) bySec[s].earned+=i.q.pts; });
-  const showPass = quiz.kind==="set" || quiz.kind==="quick";
+  const showPass = quiz.kind==="quick" || !!quiz.passPoints;
+  const mark = quiz.passPoints ? `pass mark ${quiz.passPoints} points` : "pass mark 65%";
   return (
     <div style={{...C.screen, padding:"calc(20px + env(safe-area-inset-top)) 16px calc(30px + env(safe-area-inset-bottom))"}}>
       <div style={{display:"flex", justifyContent:"flex-end"}}><button onClick={onClose} style={{color:"var(--brand)", fontSize:17, fontWeight:600, minHeight:44, padding:"0 6px"}}>Done</button></div>
@@ -685,16 +966,16 @@ function Results({quiz, r, onReview, onClose, onRetry}) {
         <div style={{display:"flex", justifyContent:"center"}}>
           <Ring pct={r.pct} size={168} stroke={14} color={showPass?(pass?"var(--ok)":"var(--bad)"):"var(--brand)"}><div><div style={{fontSize:44, fontWeight:800, letterSpacing:-1}}>{r.pct}%</div><div style={{fontSize:13, color:"var(--ink2)", fontWeight:600}}>{r.earned} of {r.max} pts</div></div></Ring>
         </div>
-        <h1 style={{...C.h1, fontSize:28, marginTop:18}}>{showPass ? (pass?"You passed!":"Not yet — keep going") : r.pct>=80?"Great work!":r.pct>=50?"Good progress":"Keep practising"}</h1>
-        <p style={{...C.small, fontSize:15, marginTop:6}}>{r.correct} of {r.items.length} questions correct{showPass?" · pass mark 65%":""}</p>
+        <h1 style={{...C.h1, fontSize:28, marginTop:18}}>{showPass ? (pass?"You passed!":"Not yet, keep going") : r.pct>=80?"Great work!":r.pct>=50?"Good progress":"Keep practising"}</h1>
+        <p style={{...C.small, fontSize:15, marginTop:6}}>{r.correct} of {r.items.length} questions correct{showPass?` · ${mark}`:""}</p>
       </div>
       {Object.keys(bySec).length>1 && (<>
         <div style={C.label}>By topic</div>
         <div style={{...C.card, padding:"6px 16px"}}>
-          {Object.entries(bySec).map(([s,d],i) => { const p=Math.round(d.earned/d.pts*100); return (
+          {Object.entries(bySec).map(([s,d],i) => { const p=Math.round(d.earned/d.pts*100), ok=d.earned/d.pts>=PASS; return (
             <div key={s} style={{padding:"12px 0", borderTop:i?"1px solid var(--sep)":"none"}}>
-              <div style={{display:"flex", justifyContent:"space-between", fontSize:15, marginBottom:6, gap:8}}><span>{s}</span><span style={{fontWeight:700, color:p>=65?"var(--ok)":"var(--bad)"}}>{p}%</span></div>
-              <Bar pct={p} color={p>=65?"var(--ok)":"var(--bad)"}/>
+              <div style={{display:"flex", justifyContent:"space-between", fontSize:15, marginBottom:6, gap:8}}><span>{s}</span><span style={{fontWeight:700, color:ok?"var(--ok)":"var(--bad)"}}>{p}%</span></div>
+              <Bar pct={p} color={ok?"var(--ok)":"var(--bad)"}/>
             </div>); })}
         </div>
       </>)}
@@ -708,15 +989,20 @@ function Results({quiz, r, onReview, onClose, onRetry}) {
 }
 
 /* ═════════════ Glossary ═════════════ */
-function Glossary() {
+function Glossary({jump, onBack}) {
+  const terms = useCourse().glossary;
   const [q, setQ] = useState("");
-  const [open, setOpen] = useState({});
-  const list = useMemo(() => { const s=q.trim().toLowerCase(); return GLOSSARY.filter(g=>!s||g.term.toLowerCase().includes(s)||g.def.toLowerCase().includes(s)).sort((a,b)=>a.term.localeCompare(b.term)); }, [q]);
+  const [open, setOpen] = useState(()=>jump ? {[jump.term[0].toUpperCase()]:true} : {});
+  const target = useRef(null);
+  useEffect(() => { if (jump) setTimeout(()=>target.current?.scrollIntoView({block:"center"}), 60); }, [jump]);
+  const list = useMemo(() => { const s=q.trim().toLowerCase(); return terms.filter(g=>!s||g.term.toLowerCase().includes(s)||g.def.toLowerCase().includes(s)||g.aka?.some(a=>a.toLowerCase().includes(s))).sort((a,b)=>a.term.localeCompare(b.term)); }, [q, terms]);
   const groups = list.reduce((a,g)=>{ const l=g.term[0].toUpperCase(); (a[l]=a[l]||[]).push(g); return a; },{});
+  const searching = !!q.trim();
   return (
-    <div>
-      <LargeTitle title="Glossary" kicker={`${GLOSSARY.length} key terms`}/>
-      <div style={{...C.pad, position:"sticky", top:0, zIndex:10, background:"var(--bg)", paddingTop:8, paddingBottom:8}}>
+    <div className="read">
+      <LargeTitle title="Glossary"/>
+      <div style={{...C.pad, position:"sticky", top:"var(--top, 0px)", zIndex:10, background:"var(--bg)", paddingTop:8, paddingBottom:8}}>
+        {jump && <button onClick={onBack} style={{display:"flex", alignItems:"center", minHeight:44, color:"var(--brand)", fontSize:16, fontWeight:600}}><Icon name="back" size={20}/>Back to {jump.from.sec} keywords</button>}
         <label style={{display:"flex", alignItems:"center", gap:8, background:"var(--card2)", borderRadius:12, padding:"0 12px", minHeight:44}}>
           <Icon name="search" size={18} color="var(--ink3)"/>
           <input value={q} onChange={e=>setQ(e.target.value)} placeholder="Search terms and definitions" aria-label="Search glossary" style={{flex:1, border:0, background:"none", fontSize:16, outline:"none", minHeight:44}}/>
@@ -725,18 +1011,105 @@ function Glossary() {
       </div>
       <div style={C.pad}>
         {list.length===0 && <div style={{textAlign:"center", color:"var(--ink2)", padding:"40px 0"}}>No terms match “{q}”.</div>}
-        {Object.entries(groups).map(([l, terms]) => (
-          <div key={l}>
-            <div style={{...C.label, fontSize:15, color:"var(--brand)", fontWeight:750}}>{l}</div>
-            <Group>
-              {terms.map((g,i) => { const o = open[g.term] || q.length>1; return (
-                <button key={g.term} onClick={()=>setOpen(p=>({...p,[g.term]:!p[g.term]}))} aria-expanded={o} style={{display:"block", width:"100%", textAlign:"left", padding:"13px 16px", borderTop:i?"1px solid var(--sep)":"none"}}>
-                  <div style={{display:"flex", alignItems:"center", gap:8}}><span style={{flex:1, fontSize:16, fontWeight:600}}>{g.term}</span><span style={{transform:o?"rotate(90deg)":"none", transition:"transform .2s", display:"flex"}}><Icon name="chev" size={16} color="var(--ink3)"/></span></div>
-                  <div style={{fontSize:15, color:"var(--ink2)", marginTop:4, lineHeight:1.5, ...(o?{}:{display:"-webkit-box", WebkitLineClamp:1, WebkitBoxOrient:"vertical", overflow:"hidden"})}}>{g.def}</div>
-                </button>); })}
-            </Group>
+        {Object.entries(groups).map(([l, items]) => { const on = searching || !!open[l]; return (
+          <Group key={l} style={{marginTop:10}}>
+            <h2><button disabled={searching} aria-expanded={on} onClick={()=>setOpen(o=>({...o,[l]:!o[l]}))} style={{display:"flex", alignItems:"center", gap:14, width:"100%", minHeight:56, padding:"8px 16px", textAlign:"left"}}>
+              <span style={{width:36, height:36, flex:"none", borderRadius:10, background:"var(--brand-soft)", color:"var(--brand)", fontSize:18, fontWeight:750, display:"flex", alignItems:"center", justifyContent:"center"}}>{l}</span>
+              <span style={{flex:1}}/>
+              {!searching && <span style={{transform:on?"rotate(90deg)":"none", transition:"transform .2s", display:"flex"}}><Icon name="chev" size={18} color="var(--ink3)"/></span>}
+            </button></h2>
+            {on && items.map(g => (
+              <div key={g.term} ref={g.term===jump?.term?target:undefined} data-term aria-current={g.term===jump?.term||undefined} style={{padding:"13px 16px", borderTop:"1px solid var(--sep)", background:g.term===jump?.term?"var(--brand-soft)":"none"}}>
+                <div style={{fontSize:16, fontWeight:600}}>{g.term}</div>
+                <div style={{fontSize:15, color:"var(--ink2)", marginTop:4, lineHeight:1.5}}>{g.def}</div>
+              </div>))}
+          </Group>); })}
+      </div>
+    </div>
+  );
+}
+
+/* ═════════════ Ask AI ═════════════ */
+const AskLabel = ({children}) => <span style={{display:"inline-flex", alignItems:"center", gap:8}}><Icon name="ask" size={20}/>{children}</span>;
+function AskBox({onSend, busy, onStop, placeholder, inset, autoFocus}) {
+  const [text, setText] = useState("");
+  const send = () => { const t = text.trim(); if (!t || busy) return; setText(""); onSend(t); };
+  return (
+    <form className={inset?"ask in":"ask"} onSubmit={e=>{e.preventDefault(); send();}}>
+      <textarea id="ask-text" rows={1} value={text} autoFocus={autoFocus} maxLength={2000} placeholder={placeholder} aria-label="Your question" onChange={e=>setText(e.target.value)}
+        onKeyDown={e=>{ if (e.key==="Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); send(); } }}/>
+      {busy ? <button key="stop" type="button" onClick={onStop} aria-label="Stop"><Icon name="stop" size={20}/></button>
+            : <button key="send" type="submit" disabled={!text.trim()} aria-label="Send"><Icon name="send" size={20} stroke={2.4}/></button>}
+    </form>
+  );
+}
+const FOLLOW_UPS = ["Explain it more simply", "Give me a real example", "Ask me a question to test me"];
+function Chat({about}) {
+  const ai = useAI(), chat = ai.chats[about.id], mine = ai.busy?.id===about.id, end = useRef(null);
+  const messages = chat?.messages || [], n = messages.length;
+  useEffect(() => { if (n) end.current?.scrollIntoView({block:"end"}); }, [n, mine]);
+  const send = t => ai.ask(chat || about, t);
+  const starters = about.id.startsWith("q-") ? ["Why is this the right answer?", "Why are the other options wrong?", "What should I study for this?"] : FOLLOW_UPS;
+  return (<>
+    <div aria-live="polite" aria-busy={mine}>
+      {messages.map((m,i) => m.role==="user" ? <div key={i} className="said">{m.text}</div> : (
+        <div key={i} className="answer" style={{color:m.error?"var(--bad)":"var(--ink)"}}>
+          {m.text ? <RichText text={m.text}/> : mine && <div className="dots" role="status" aria-label="Claude is thinking"><i/><i/><i/></div>}
+          {m.cut && <p style={{...C.small, marginTop:6}}>This answer stopped early. Ask “continue” for the rest.</p>}
+        </div>))}
+    </div>
+    {!mine && <div className="chips" style={{margin:"18px 0"}}>{(n?FOLLOW_UPS:starters).map(t => <button key={t} className="press" disabled={!!ai.busy} onClick={()=>send(t)}>{t}</button>)}</div>}
+    <div ref={end} style={{position:"sticky", bottom:"var(--ask-bottom, 0px)", background:"var(--bg)", padding:"10px 0 12px", scrollMarginBottom:"var(--ask-bottom, 0px)"}}>
+      <AskBox inset busy={!!ai.busy} onStop={ai.stop} onSend={send} placeholder={n?"Ask a follow-up":"Ask your question"}/>
+      <p style={{...C.small, textAlign:"center", marginTop:8}}>AI can be wrong. Check key points in the syllabus.</p>
+    </div>
+  </>);
+}
+function AskSheet({about, onClose}) {
+  return <Sheet open={!!about} onClose={onClose} title="Ask AI">
+    {about && <>
+      <p style={{marginTop:6, background:"var(--card)", borderRadius:16, padding:"12px 16px", fontSize:15, color:"var(--ink2)"}}>{about.title}</p>
+      <div style={{height:16}}/>
+      <Chat about={about}/>
+      <Btn kind="plain" onClick={onClose}>Close</Btn>
+    </>}
+  </Sheet>;
+}
+function Ask({st, chatId, setChatId}) {
+  const course = useCourse(), ai = useAI();
+  const [clear, setClear] = useState(false);
+  const chat = ai.chats[chatId];
+  if (chat) return (
+    <div className="read ask-page">
+      <NavBar title={chat.title} onBack={()=>setChatId(null)} backLabel="Ask AI" right={<button aria-label="Delete this chat" onClick={()=>{ setChatId(null); ai.remove([chat.id]); }} style={{width:44, height:44, display:"flex", alignItems:"center", justifyContent:"center"}}><Icon name="trash" size={20} color="var(--ink2)"/></button>}/>
+      <div style={{...C.pad, paddingTop:8}}><Chat about={chat}/></div>
+    </div>
+  );
+  const start = t => { const id = `c-${Date.now()}`; ai.ask({id}, t); setChatId(id); };
+  const recent = Object.values(ai.chats).filter(c=>c.courseId===course.id).sort((a,b)=>b.at-a.at);
+  const weak = course.sections.map(s=>({s, p:lastPct(st,`sec-${s.id}`)})).filter(x=>x.p!==undefined && x.p<80).sort((a,b)=>a.p-b.p)[0]?.s;
+  const ideas = ["What should I study next?", weak && `Help me with ${weak.id} ${weak.title}`, ...(course.askIdeas||[])].filter(Boolean);
+  return (
+    <div className="read">
+      <LargeTitle title="Ask AI" kicker={`${course.code} · ${course.name}`}>
+        <div style={{marginTop:12}}><AskBox busy={!!ai.busy} onStop={ai.stop} onSend={start} placeholder="Ask about any topic"/></div>
+      </LargeTitle>
+      <div style={C.pad}>
+        <div style={C.label}>Try asking</div>
+        <div className="chips">{ideas.map(t => <button key={t} className="press" disabled={!!ai.busy} onClick={()=>start(t)}>{t}</button>)}</div>
+        {recent.length>0 && <>
+          <div style={{display:"flex", alignItems:"baseline", justifyContent:"space-between", gap:12}}>
+            <h2 style={C.label}>Your questions</h2>
+            <button onClick={()=>setClear(true)} style={{color:"var(--bad)", fontSize:15, fontWeight:600, minHeight:44, padding:"0 4px"}}>Delete all</button>
           </div>
-        ))}
+          <Group>{recent.map((c,i) => (
+            <div key={c.id} style={{display:"flex", alignItems:"center", borderTop:i?"1px solid var(--sep)":"none"}}>
+              <div style={{flex:1, minWidth:0}}><Row title={c.title} sub={c.sec?`Section ${c.sec}`:undefined} last onClick={()=>setChatId(c.id)}/></div>
+              <button aria-label={`Delete “${c.title}”`} onClick={()=>ai.remove([c.id])} style={{width:48, height:48, flex:"none", display:"flex", alignItems:"center", justifyContent:"center"}}><Icon name="trash" size={19} color="var(--ink3)"/></button>
+            </div>))}</Group>
+          <Confirm open={clear} title="Delete all your questions?" text="This deletes every question and answer saved for this course. It can't be undone." ok="Delete" danger onCancel={()=>setClear(false)} onOk={()=>{ ai.remove(recent.map(c=>c.id)); setClear(false); }}/>
+        </>}
+        <p style={{...C.small, marginTop:20}}>Claude answers from this app’s study notes and can see your scores here. Answers use your own Claude plan, and AI can be wrong, so check key points in the syllabus.</p>
       </div>
     </div>
   );
@@ -744,13 +1117,15 @@ function Glossary() {
 
 /* ═════════════ More ═════════════ */
 function More({st, up}) {
+  const course = useCourse();
   const [reset, setReset] = useState(false);
-  const facts = [["Questions","50 multiple choice"],["Total points","88"],["Pass mark","58 points (65%)"],["Duration","120 min (+25% non-native)"],["Points per question","K2 = 1 · K3 = 2 · K4 = 3"],["Entry requirement","ISTQB Foundation Level"]];
-  const time = [[1,"Managing the Test Activities",750],[2,"Managing the Product",390],[3,"Managing the Team",225]];
+  const facts = course.facts, longest = Math.max(...Object.values(course.studyMinutes));
   return (
     <div>
       <LargeTitle title="More"/>
       <div style={C.pad}>
+        <div className="grid2">
+        <div>
         <div style={C.label}>Settings</div>
         <Group>
           <div style={{padding:"12px 16px"}}>
@@ -762,29 +1137,35 @@ function More({st, up}) {
         <div style={C.label}>About the exam</div>
         <Group>{facts.map(([l,v],i)=> <Row key={l} title={l} right={<span style={{fontSize:15, color:"var(--ink2)", textAlign:"right"}}>{v}</span>} last={i===facts.length-1}/>)}</Group>
 
-        <div style={C.label}>Study time per chapter</div>
+        <div style={C.label}>Study time per section</div>
         <div style={{...C.card, padding:"8px 16px"}}>
-          {time.map(([n,t,m],i) => (
+          {course.syllabus.map(({ch:n, chTitle:t},i) => { const m = course.studyMinutes[n]; return (
             <div key={n} style={{padding:"12px 0", borderTop:i?"1px solid var(--sep)":"none"}}>
               <div style={{display:"flex", justifyContent:"space-between", fontSize:15, marginBottom:6}}><span>{n}. {t}</span><span style={{fontWeight:700}}>{m} min</span></div>
-              <Bar pct={m/750*100} color={CH_COLORS[n][0]}/>
+              <Bar h={8} pct={m/longest*100} color={CH_COLORS[n][0]}/>
             </div>
-          ))}
-          <div style={{...C.small, padding:"4px 0 8px"}}>Total 1,365 min (22.75 hours) of training.</div>
+          ); })}
         </div>
 
+        </div>
+        <div>
         <div style={C.label}>Cognitive levels</div>
-        <Group>{[["K2","Understand","Explain, summarize, compare, give examples."],["K3","Apply","Use a procedure in a given situation."],["K4","Analyze","Break a situation down and decide."]].map(([k,n,d],i)=>
-          <Row key={k} left={<Pill color="var(--brand)" bg="var(--brand-soft)">{k}</Pill>} title={n} sub={d} last={i===2}/>)}</Group>
+        <Group>{course.levels.map(([k,n,d],i)=>
+          <Row key={k} left={<Pill color="var(--brand)" bg="var(--brand-soft)">{k}</Pill>} title={n} sub={d} last={i===course.levels.length-1}/>)}</Group>
+
+        <div style={C.label}>Sources</div>
+        <Group>{course.sources.map(([t,v,d],i)=> <Row key={t} title={t} sub={<>{v}<br/>{d}</>} last={i===course.sources.length-1}/>)}</Group>
+        <p style={{...C.small, margin:"10px 4px 0"}}>{course.credit}</p>
 
         <div style={C.label}>Data</div>
         <Group>
-          <Row title={<span style={{color:"var(--bad)"}}>Reset all progress</span>} sub="Scores, mistakes and reading progress" onClick={()=>setReset(true)} last chevron={false}/>
+          <Row title={<span style={{color:"var(--bad)"}}>Reset progress</span>} sub={`Scores, mistakes and reading progress for ${course.name}`} onClick={()=>setReset(true)} last chevron={false}/>
         </Group>
-        <p style={{fontSize:12, color:"var(--ink3)", margin:"18px 4px 0", lineHeight:1.5}}>Independent study aid. Not affiliated with or endorsed by ISTQB®. ISTQB® is a registered trademark of the International Software Testing Qualifications Board.</p>
+        </div>
+        </div>
       </div>
-      <Confirm open={reset} title="Reset all progress?" text="This deletes your scores, mistakes and reading progress on this device. It can't be undone." ok="Reset" danger onCancel={()=>setReset(false)}
-        onOk={()=>{ up(()=>({mistakes:[], read:{}, bookmark:null, scores:{}, streak:{count:0,last:""}, daily:{}})); try{localStorage.removeItem("cm_scores_v1");}catch(e){} setReset(false); }}/>
+      <Confirm open={reset} title={`Reset ${course.name}?`} text="This deletes your scores, mistakes and reading progress in this course only. It can't be undone." ok="Reset" danger onCancel={()=>setReset(false)}
+        onOk={()=>{ up(()=>({...PROGRESS})); setReset(false); }}/>
     </div>
   );
 }
