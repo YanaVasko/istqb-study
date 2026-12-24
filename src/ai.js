@@ -56,6 +56,7 @@ const ERRORS = {
   not_granted: "The app needs your permission to use Claude. Ask again and choose Allow.",
   rate_limited: "You've reached the Claude usage limit for now. Try again a little later.",
 };
+export const aiCanRun = () => typeof window.claude?.use === "function";
 const UNAVAILABLE = "AI answers aren't available in this view. Open the app in Claude while signed in, then ask again.";
 
 /* Lives in App, so an answer keeps arriving while the learner moves around. */

@@ -1,6 +1,6 @@
 import { Fragment, useState, useEffect, useRef, useMemo, createContext, useContext } from "react";
 import { COURSES } from "./courses";
-import { AIProvider, useAI, useChats, topicAbout, questionAbout } from "./ai";
+import { AIProvider, useAI, useChats, topicAbout, questionAbout, aiCanRun } from "./ai";
 import { EMPTY, display, press } from "./calc";
 
 const FIGURES = "./figures/";
@@ -47,7 +47,6 @@ html{background:var(--bg)}
 @keyframes travel{0%{offset-distance:0%;opacity:0}8%{opacity:1}42%{opacity:1}50%,100%{offset-distance:100%;opacity:0}}
 @keyframes rise{from{opacity:0;transform:translateY(26px)}}
 @keyframes wheel{from{opacity:0;transform:rotate(-120deg) scale(.6)}}
-@keyframes lit{0%,28%,100%{background:var(--brand-soft);color:var(--brand);transform:none}4%,24%{background:var(--brand);color:var(--brand-ink);transform:scale(1.08)}}
 body{font-family:var(--font);color:var(--ink);font-size:16px;line-height:1.45;-webkit-font-smoothing:antialiased}
 button,input,textarea{font-family:inherit;font-size:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none}
@@ -92,7 +91,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 @media (hover:hover){.intro .go button:hover svg{transform:translateX(5px)}.map>button:hover img{transform:rotate(6deg) scale(1.04)}}
 .inside{animation:rise .8s .6s cubic-bezier(.2,.8,.2,1) both;display:grid;gap:22px;background:var(--card);border-radius:24px;box-shadow:var(--lift);padding:22px 20px}
 .inside ul{list-style:none;display:grid;gap:18px;align-content:center}
-.inside .tile{flex:none;width:42px;height:42px;border-radius:13px;display:flex;align-items:center;justify-content:center;background:var(--brand-soft);color:var(--brand);animation:lit 10s ease-in-out infinite}
+.inside .tile{flex:none;width:42px;height:42px;border-radius:13px;display:flex;align-items:center;justify-content:center;background:var(--brand-soft);color:var(--brand)}
 .inside li{display:flex;gap:14px;align-items:center}.inside h2{font:700 17px/1.25 var(--disp)}.inside li p{margin-top:2px;font-size:14px;line-height:1.4;color:var(--ink2)}
 .map{text-align:center;font-size:13px;color:var(--ink2)}
 .map>button{display:block;width:210px;margin:0 auto 8px;cursor:zoom-in;border-radius:20px}.map img{display:block;width:100%;height:auto;transition:transform .5s cubic-bezier(.2,.8,.2,1)}.map>button{animation:wheel 1.3s .7s cubic-bezier(.2,.8,.2,1) both}
@@ -639,7 +638,12 @@ const FEATURES = [
   ["check", "Practise each section", "Short quizzes with explanations"],
   ["target", "Fix your weak spots", "Repeat the questions you got wrong"],
 ];
+/* Ask AI runs on the learner's own Claude account, which only works when the app is open in Claude */
+const AI_FEATURE = ["ask", "Get more help from AI", "Connect your Claude account and ask for a fuller explanation"];
 function Welcome({current, onContinue, onCourses}) {
+  const [ai, setAi] = useState(aiCanRun);
+  useEffect(() => { setAi(aiCanRun()); }, []);
+  const features = ai ? [...FEATURES, AI_FEATURE] : FEATURES;
   return (
     <main className="welcome">
       <div className="intro">
@@ -651,7 +655,7 @@ function Welcome({current, onContinue, onCourses}) {
         </div>
       </div>
       <div className="inside">
-        <ul>{FEATURES.map(([icon,title,text],i) => <li key={title}><span className="tile" style={{animationDelay:`${1.6+i*2.5}s`}}><Icon name={icon} size={22}/></span><div><h2>{title}</h2><p>{text}</p></div></li>)}</ul>
+        <ul>{features.map(([icon,title,text]) => <li key={title}><span className="tile"><Icon name={icon} size={22}/></span><div><h2>{title}</h2><p>{text}</p></div></li>)}</ul>
         <CertificationMap/>
       </div>
     </main>
