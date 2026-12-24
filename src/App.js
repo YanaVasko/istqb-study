@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, useMemo, createContext, useContext } from "react";
 import { COURSES } from "./courses";
 import { AIProvider, useAI, useChats, topicAbout, questionAbout } from "./ai";
+import { EMPTY, display, press } from "./calc";
 
 const FIGURES = "./figures/";
 const CourseContext = createContext(COURSES[0]);
@@ -89,6 +90,25 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 .dots{display:flex;gap:6px;padding:10px 0}.dots i{width:9px;height:9px;border-radius:5px;background:var(--band);animation:dot 1.1s infinite}.dots i:nth-child(2){animation-delay:.15s}.dots i:nth-child(3){animation-delay:.3s}
 @keyframes dot{50%{opacity:.25}}
 .ask-page{--ask-bottom:calc(63px + env(safe-area-inset-bottom))}
+/* Tools for exams: a calculator that floats over the question, and a note under the question text */
+.tools{display:flex;justify-content:center;gap:8px;margin-top:8px}
+.tools button{min-height:40px;padding:0 16px;border-radius:20px;background:var(--card2);color:var(--ink);font-size:14px;font-weight:600;display:flex;align-items:center;gap:7px}
+.tools button[aria-pressed=true]{background:var(--brand-soft);color:var(--brand)}
+.calc{position:fixed;z-index:40;right:max(12px,calc(50% - var(--w)/2 - 290px));bottom:calc(88px + env(safe-area-inset-bottom));width:268px;max-height:calc(100% - 100px);overflow-y:auto;background:var(--card);border:1px solid var(--sep);border-radius:22px;box-shadow:0 10px 36px rgba(16,34,58,.28);padding:0 12px 12px;outline:none;touch-action:manipulation}
+.calc header{display:flex;align-items:center;justify-content:space-between;margin:0 -12px;padding:2px 4px 0 16px;font-size:14px;font-weight:650;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+.calc header button{width:44px;height:44px;display:flex;align-items:center;justify-content:center}
+.calc output{display:block;text-align:right;background:var(--card2);border-radius:14px;padding:6px 12px 8px;margin-bottom:8px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.calc output small{display:block;min-height:19px;font-size:13px;color:var(--ink2)}
+.calc output b{display:block;font-size:24px;line-height:1.25;font-weight:600}
+.keys{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.keys button{height:44px;border-radius:12px;background:var(--card2);font-size:18px;font-weight:550;user-select:none;-webkit-user-select:none}
+@media (max-width:599px){.keys button{height:38px}}
+.keys button.op{background:var(--brand-soft);color:var(--brand)}
+.keys button.eq{background:var(--btn);color:var(--btn-ink)}
+.note{display:block;margin:0 0 16px;background:var(--card);border:1.5px solid var(--sep);border-radius:16px;padding:10px 14px}
+.note:focus-within{border-color:var(--brand)}
+.note span{display:block;font-size:13px;font-weight:650;color:var(--ink2);margin-bottom:4px}
+.note textarea{display:block;width:100%;min-height:72px;max-height:240px;border:0;background:none;outline:none;resize:none;font-size:16px;line-height:1.5;field-sizing:content}
 .read{max-width:760px;margin:0 auto}
 .grid2>*,.grid3>*{min-width:0}
 .sheet{border-radius:24px;overscroll-behavior:contain}
@@ -146,6 +166,7 @@ const Icon = ({name, size=24, color="currentColor", stroke=2}) => {
     search:"M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.3-4.3", retry:"M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5",
     target:"M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10zM12 13a1 1 0 1 0 0-2 1 1 0 0 0 0 2z",
     ask:"M20.5 12a8 8 0 0 1-8 8H4l1.8-3A8 8 0 1 1 20.5 12zM9 12h.01M12.5 12h.01M16 12h.01", send:"M12 19V5M6 11l6-6 6 6", stop:"M8 8h8v8H8z", trash:"M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13",
+    calc:"M6 2h12a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1zM8.5 6h7v3h-7zM8.5 13h.01M12 13h.01M15.5 13h.01M8.5 17.5h.01M12 17.5h.01M15.5 17.5h.01", note:"M4 20h4L19 9l-4-4L4 16zM13 7l4 4",
     tick:"M5 12.5 10 17 19 7", calendar:"M4 6h16v15H4zM4 10h16M8 3v4M16 3v4",
   }[name];
   return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={stroke} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={p}/></svg>;
@@ -194,7 +215,7 @@ const todayStr = () => { const d=new Date(); return `${d.getFullYear()}-${String
 const daysBetween = (a,b) => Math.round((new Date(b+"T12:00")-new Date(a+"T12:00"))/864e5);
 /* Settings are shared; progress is kept separately for each course */
 const SETTINGS = {onboarded:false, theme:"system", courseId:"ctal-tm-v3"};
-const PROGRESS = {mistakes:[], read:{}, bookmark:null, scores:{}, streak:{count:0,last:""}, daily:{}};
+const PROGRESS = {mistakes:[], read:{}, bookmark:null, scores:{}, streak:{count:0,last:""}, daily:{}, notes:{}};
 function migrateOld(raw){ // the first version of the app had one course and other question ids
   const course = COURSES.find(c=>c.id==="ctal-tm-v3");
   const {onboarded, theme, ...progress} = raw;
@@ -335,13 +356,12 @@ function Segmented({value, onChange, options}) {
     </div>
   );
 }
-/* A window in the middle of the screen that can be dragged by its top edge, with a mouse or a finger */
-function Sheet({open, onClose, title, children}) {
+/* Lets a window be dragged by its top edge, with a mouse or a finger */
+function useDrag(open) {
   const [pos, setPos] = useState({x:0, y:0}), drag = useRef(null), box = useRef(null);
   useEffect(() => { if (open) setPos({x:0, y:0}); }, [open]);
-  if (!open) return null;
   const down = e => {
-    if (e.button) return;
+    if (e.button || e.target.closest("button")) return;
     const r = box.current.getBoundingClientRect();
     e.currentTarget.setPointerCapture(e.pointerId);
     drag.current = {fromX:e.clientX-pos.x, fromY:e.clientY-pos.y, left:r.left-pos.x, top:r.top-pos.y, width:r.width};
@@ -352,10 +372,16 @@ function Sheet({open, onClose, title, children}) {
     setPos({x:clamp(e.clientX-d.fromX, 120-d.left-d.width, window.innerWidth-120-d.left), y:clamp(e.clientY-d.fromY, 8-d.top, window.innerHeight-72-d.top)});
   };
   const up = () => { drag.current = null; };
+  return {box, translate:`${pos.x}px ${pos.y}px`, handle:{"data-drag":true, onPointerDown:down, onPointerMove:move, onPointerUp:up, onPointerCancel:up}};
+}
+/* A window in the middle of the screen, over a dimmed page */
+function Sheet({open, onClose, title, children}) {
+  const {box, translate, handle} = useDrag(open);
+  if (!open) return null;
   return (
     <div onClick={onClose} style={{position:"fixed", inset:0, background:"rgba(0,0,0,.35)", zIndex:50, display:"flex", alignItems:"center", justifyContent:"center", padding:12, animation:"fade .2s"}}>
-      <div ref={box} onClick={e=>e.stopPropagation()} role="dialog" aria-label={title} className="sheet" style={{width:"100%", maxWidth:520, background:"var(--bg)", padding:"0 16px 20px", maxHeight:"88%", overflowY:"auto", translate:`${pos.x}px ${pos.y}px`}}>
-        <div data-drag onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} style={{position:"sticky", top:0, zIndex:2, background:"var(--bg)", margin:"0 -16px", padding:"10px 16px 8px", cursor:"grab", touchAction:"none", userSelect:"none", WebkitUserSelect:"none"}}>
+      <div ref={box} onClick={e=>e.stopPropagation()} role="dialog" aria-label={title} className="sheet" style={{width:"100%", maxWidth:520, background:"var(--bg)", padding:"0 16px 20px", maxHeight:"88%", overflowY:"auto", translate}}>
+        <div {...handle} style={{position:"sticky", top:0, zIndex:2, background:"var(--bg)", margin:"0 -16px", padding:"10px 16px 8px", cursor:"grab", touchAction:"none", userSelect:"none", WebkitUserSelect:"none"}}>
           <div style={{width:44, height:5, borderRadius:3, background:"var(--ink3)", opacity:.6, margin:"0 auto 12px"}}/>
           {title && <div style={{...C.h2, textAlign:"center"}}>{title}</div>}
         </div>
@@ -418,6 +444,7 @@ export default function App() {
 
   const start = q => setQuiz(q);
   const chooseMode = set => setSheet(set);
+  const setNote = (id, text) => up(p => { const {[id]:_, ...rest} = p.notes; return {notes:text ? {...rest, [id]:text} : rest}; });
 
   const onQuizDone = (res) => {
     const wrongIds = res.items.filter(i=>!i.ok).map(i=>i.q.id), rightIds = res.items.filter(i=>i.ok).map(i=>i.q.id);
@@ -437,7 +464,7 @@ export default function App() {
   const shared = body => <CourseContext.Provider value={course}><AIProvider value={{...chat, open:setAbout}}>{body}<AskSheet about={about} onClose={()=>setAbout(null)}/></AIProvider></CourseContext.Provider>;
   if (!st.onboarded) return <><Backdrop/><Onboarding onDone={()=>openCourse()}/></>;
   if (home) return <><Backdrop/><Home progress={allProgress} onPick={enter}/></>;
-  if (quiz) return shared(<QuizFlow key={quiz.key} quiz={quiz} onDone={onQuizDone} onClose={()=>setQuiz(null)} onRetry={()=>setQuiz({...quiz, key:Date.now(), questions:quiz.reshuffle?shuffle(quiz.questions):quiz.questions})}/>);
+  if (quiz) return shared(<QuizFlow key={quiz.key} quiz={quiz} notes={st.notes} setNote={setNote} onDone={onQuizDone} onClose={()=>setQuiz(null)} onRetry={()=>setQuiz({...quiz, key:Date.now(), questions:quiz.reshuffle?shuffle(quiz.questions):quiz.questions})}/>);
 
   const screens = {
     learn:<Learn st={st} up={up} nav={learnNav} setNav={setLearnNav} start={start} goPractice={()=>setTab("practice")}
@@ -785,10 +812,11 @@ function ModeSheet({set, onClose, start, st}) {
 }
 
 /* ═════════════ Quiz flow (runner → results → review) ═════════════ */
-function QuizFlow({quiz, onDone, onClose, onRetry}) {
+function QuizFlow({quiz, notes, setNote, onDone, onClose, onRetry}) {
   const [phase, setPhase] = useState("run");
   const [result, setResult] = useState(null);
   const [reviewFilter, setReviewFilter] = useState("wrong");
+  const [edited, setEdited] = useState({}); // notes changed in the review stay visible, even when emptied
   useEffect(() => { window.scrollTo(0,0); }, [phase]);
   const finish = (answers) => {
     const items = quiz.questions.map(q=>({q, a:answers[q.id]||[], ok:sameAns(answers[q.id], q.ans)}));
@@ -796,9 +824,9 @@ function QuizFlow({quiz, onDone, onClose, onRetry}) {
     const res = {items, max, earned, pct:Math.round(earned/max*100), pass:passed(earned, max, quiz.passPoints), correct:items.filter(i=>i.ok).length};
     setResult(res); onDone(res); setPhase("results");
   };
-  if (phase==="run") return <Runner quiz={quiz} onFinish={finish} onExit={onClose}/>;
+  if (phase==="run") return <Runner quiz={quiz} notes={notes} setNote={setNote} onFinish={finish} onExit={onClose}/>;
   if (phase==="results") return <Results quiz={quiz} r={result} onReview={f=>{setReviewFilter(f); setPhase("review");}} onClose={onClose} onRetry={onRetry}/>;
-  const list = result.items.filter(i=>reviewFilter==="all"||!i.ok);
+  const list = result.items.filter(i=>reviewFilter==="all"||!i.ok), exam = quiz.mode==="exam";
   return (
     <div style={C.screen}>
       <NavBar title="Review" onBack={()=>setPhase("results")} backLabel="Results"/>
@@ -813,6 +841,7 @@ function QuizFlow({quiz, onDone, onClose, onRetry}) {
             </div>
             {it.q.scenario && <div style={{fontSize:14, color:"var(--ink2)", marginBottom:8}}><QText text={it.q.scenario}/></div>}
             <div style={{marginBottom:12}}><QStem text={it.q.q} size={16}/></div>
+            {exam && (notes[it.q.id] || edited[it.q.id]) && <Note text={notes[it.q.id]||""} onChange={t=>{ setEdited(p=>({...p, [it.q.id]:true})); setNote(it.q.id, t); }}/>}
             {it.q.opts.map((o,i)=> <Option key={i} i={i} text={o} state={it.q.ans.includes(i)?"right":it.a.includes(i)?"wrong":"idle"} disabled/>)}
             <Explain q={it.q}/>
           </div>
@@ -852,7 +881,34 @@ function Explain({q}) {
   </>);
 }
 
-function Runner({quiz, onFinish, onExit}) {
+/* The learner's own note on a question. It is saved with the course progress, under the question's id. */
+function Note({text, onChange, inputRef}) {
+  return <label className="note"><span>My note</span><textarea ref={inputRef} rows={3} maxLength={4000} value={text} onChange={e=>onChange(e.target.value)} placeholder="Write a note for this question"/></label>;
+}
+
+const KEYS = ["C","(",")","⌫", "√","²","%","÷", "7","8","9","×", "4","5","6","−", "1","2","3","+", "0",".","="];
+const KEY_NAMES = {C:"Clear", "⌫":"Delete last", "√":"Square root", "²":"Squared", "%":"Percent", "÷":"Divide", "×":"Multiply", "−":"Minus", "+":"Plus", "=":"Equals", ".":"Decimal point", "(":"Open bracket", ")":"Close bracket"};
+const TYPED = {"*":"×", x:"×", "/":"÷", "-":"−", ",":".", Enter:"=", Backspace:"⌫", Delete:"C", c:"C"};
+/* No dimmed page behind it, so the question can still be read, scrolled and answered. */
+function Calculator({state, setState, onClose}) {
+  const {box, translate, handle} = useDrag(true);
+  useEffect(() => { box.current.focus({preventScroll:true}); }, [box]);
+  const onKeyDown = e => {
+    if (e.key==="Escape") { onClose(); return; }
+    if (e.ctrlKey || e.metaKey || e.altKey || e.target.closest("header")) return;
+    const k = TYPED[e.key] || e.key;
+    if (KEYS.includes(k)) { e.preventDefault(); setState(s=>press(s, k)); }
+  };
+  return (
+    <div ref={box} className="calc" role="dialog" aria-label="Calculator" tabIndex={-1} onKeyDown={onKeyDown} style={{translate}}>
+      <header {...handle}>Calculator<button onClick={onClose} aria-label="Close calculator"><Icon name="close" size={18} color="var(--ink2)"/></button></header>
+      <output><small style={state.error?{color:"var(--bad)"}:undefined}>{state.error || state.past}</small><b>{display(state)}</b></output>
+      <div className="keys">{KEYS.map(k => <button key={k} className={k==="=" ? "press eq" : /[\d.]/.test(k) ? "press" : "press op"} aria-label={KEY_NAMES[k]} onClick={()=>setState(s=>press(s, k))} style={k==="0"?{gridColumn:"span 2"}:undefined}>{k==="²"?"x²":k}</button>)}</div>
+    </div>
+  );
+}
+
+function Runner({quiz, notes, setNote, onFinish, onExit}) {
   const qs = quiz.questions, practice = quiz.mode==="practice";
   const [idx, setIdx] = useState(0);
   const [answers, setAnswers] = useState({});
@@ -861,15 +917,21 @@ function Runner({quiz, onFinish, onExit}) {
   const [left, setLeft] = useState(quiz.seconds);
   const [grid, setGrid] = useState(false);
   const [confirm, setConfirm] = useState(null);
+  const [calcOpen, setCalcOpen] = useState(false);
+  const [calc, setCalc] = useState(EMPTY); // kept while the calculator is closed
+  const [noteOpen, setNoteOpen] = useState(null); // the question whose empty note is open
+  const noteRef = useRef(null);
   const ansRef = useRef(answers); ansRef.current = answers;
   const doneRef = useRef(false);
   const finish = () => { if (doneRef.current) return; doneRef.current = true; onFinish(ansRef.current); };
   useEffect(() => { if (!quiz.seconds) return; const t=setInterval(()=>setLeft(s=>{ if(s<=1){clearInterval(t); setTimeout(finish,0); return 0;} return s-1; }),1000); return ()=>clearInterval(t); }, []); // eslint-disable-line
   const area = useRef(null);
   useEffect(() => { area.current.scrollTop = 0; area.current.focus({preventScroll:true}); }, [idx]);
+  const openNote = () => { setNoteOpen(q.id); setTimeout(()=>{ noteRef.current?.focus({preventScroll:true}); noteRef.current?.scrollIntoView({block:"center"}); }, 0); };
   const wheel = e => { area.current.scrollTop += e.deltaY; }; // the bars above and below scroll the question too
 
   const q = qs[idx], ua = answers[q.id]||[], isChecked = practice && checked[q.id];
+  const hasNote = !!notes[q.id];
   const need = q.ans.length, answered = Object.keys(answers).filter(k=>answers[k]?.length).length;
   const pick = i => {
     if (isChecked) return;
@@ -903,6 +965,10 @@ function Runner({quiz, onFinish, onExit}) {
           <button onClick={()=>setGrid(true)} aria-label="All questions" style={{width:44, height:44, display:"flex", alignItems:"center", justifyContent:"center"}}><Icon name="grid" size={20} color="var(--ink2)"/></button>
         </div>
         <div style={{marginTop:8}}><Bar pct={(idx+1)/qs.length*100} h={6} color="var(--band)"/></div>
+        {!practice && <div className="tools">
+          <button className="press" aria-pressed={calcOpen} onClick={()=>setCalcOpen(o=>!o)}><Icon name="calc" size={18}/>Calculator</button>
+          <button className="press" aria-pressed={hasNote} onClick={openNote}><Icon name="note" size={18}/>{hasNote ? "My note" : "Add note"}</button>
+        </div>}
       </div>
 
       <div ref={area} data-scroll tabIndex={-1} style={{flex:1, minHeight:0, overflowY:"auto", overscrollBehavior:"contain", WebkitOverflowScrolling:"touch", outline:"none"}}>
@@ -915,6 +981,7 @@ function Runner({quiz, onFinish, onExit}) {
         </div>
         {q.scenario && <div style={{...C.card, padding:14, fontSize:15, color:"var(--ink2)", marginBottom:14, borderLeft:"4px solid var(--brand)"}}><strong style={{color:"var(--ink)"}}>Scenario. </strong><QText text={q.scenario}/></div>}
         <div style={{marginBottom:8}}><QStem text={q.q} size={18}/></div>
+        {!practice && (hasNote || noteOpen===q.id) && <Note inputRef={noteRef} text={notes[q.id]||""} onChange={t=>{ setNoteOpen(q.id); setNote(q.id, t); }}/>}
         <div style={{fontSize:13, color:"var(--ink3)", marginBottom:16}}>{selectText(need)}</div>
         {q.opts.map((o,i)=> <Option key={i} i={i} text={o} multi={need>1} state={optState(i)} onClick={()=>pick(i)} disabled={isChecked}/>)}
         {isChecked && (<>
@@ -935,18 +1002,20 @@ function Runner({quiz, onFinish, onExit}) {
         </div>
       </div>
 
+      {calcOpen && <Calculator state={calc} setState={setCalc} onClose={()=>setCalcOpen(false)}/>}
+
       <Sheet open={grid} onClose={()=>setGrid(false)} title="All questions">
-        <div style={{...C.small, textAlign:"center", marginBottom:14}}>{answered} of {qs.length} answered · {Object.values(flags).filter(Boolean).length} flagged</div>
+        <div style={{...C.small, textAlign:"center", marginBottom:14}}>{answered} of {qs.length} answered · {Object.values(flags).filter(Boolean).length} flagged{!practice && ` · ${qs.filter(x=>notes[x.id]).length} with a note`}</div>
         <div style={{display:"grid", gridTemplateColumns:"repeat(auto-fill,minmax(48px,1fr))", gap:8}}>
           {qs.map((qq,i) => { const a=answers[qq.id]?.length, ch=practice&&checked[qq.id], good=ch&&sameAns(answers[qq.id],qq.ans);
             return <button key={qq.id} onClick={()=>{setIdx(i); setGrid(false);}} style={{height:48, borderRadius:12, fontWeight:700, fontSize:15, position:"relative",
               background:i===idx?"var(--brand)":ch?(good?"var(--ok-soft)":"var(--bad-soft)"):a?"var(--brand-soft)":"var(--card)", color:i===idx?"#fff":ch?(good?"var(--ok)":"var(--bad)"):a?"var(--brand)":"var(--ink2)", border:"1px solid var(--sep)"}}>
-              {i+1}{flags[qq.id] && <span style={{position:"absolute", top:4, right:5, width:7, height:7, borderRadius:4, background:"var(--accent)"}}/>}
+              {i+1}{flags[qq.id] && <span style={{position:"absolute", top:4, right:5, width:7, height:7, borderRadius:4, background:"var(--accent)"}}/>}{!practice && notes[qq.id] && <span role="img" aria-label="has a note" style={{position:"absolute", bottom:3, right:4, display:"flex"}}><Icon name="note" size={12}/></span>}
             </button>; })}
         </div>
         {!practice && <Btn kind="ok" style={{marginTop:18}} onClick={()=>{setGrid(false); setConfirm("finish");}}>Finish exam</Btn>}
       </Sheet>
-      <Confirm open={confirm==="exit"} title="Leave this session?" text="Your answers in this session will not be saved." ok="Leave" danger onOk={onExit} onCancel={()=>setConfirm(null)}/>
+      <Confirm open={confirm==="exit"} title="Leave this session?" text={`Your answers in this session will not be saved.${practice?"":" Your notes stay saved."}`} ok="Leave" danger onOk={onExit} onCancel={()=>setConfirm(null)}/>
       <Confirm open={confirm==="finish"} title="Finish the exam?" text={answered<qs.length?`You have ${qs.length-answered} unanswered question${qs.length-answered===1?"":"s"}.`:"You've answered every question."} ok="Finish" onOk={()=>{setConfirm(null); finish();}} onCancel={()=>setConfirm(null)}/>
     </div>
   );
@@ -1159,12 +1228,12 @@ function More({st, up}) {
 
         <div style={C.label}>Data</div>
         <Group>
-          <Row title={<span style={{color:"var(--bad)"}}>Reset progress</span>} sub={`Scores, mistakes and reading progress for ${course.name}`} onClick={()=>setReset(true)} last chevron={false}/>
+          <Row title={<span style={{color:"var(--bad)"}}>Reset progress</span>} sub={`Scores, mistakes, notes and reading progress for ${course.name}`} onClick={()=>setReset(true)} last chevron={false}/>
         </Group>
         </div>
         </div>
       </div>
-      <Confirm open={reset} title={`Reset ${course.name}?`} text="This deletes your scores, mistakes and reading progress in this course only. It can't be undone." ok="Reset" danger onCancel={()=>setReset(false)}
+      <Confirm open={reset} title={`Reset ${course.name}?`} text="This deletes your scores, mistakes, notes and reading progress in this course only. It can't be undone." ok="Reset" danger onCancel={()=>setReset(false)}
         onOk={()=>{ up(()=>({...PROGRESS})); setReset(false); }}/>
     </div>
   );
