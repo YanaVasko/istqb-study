@@ -74,18 +74,22 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 .home header h1{font:600 32px/1.1 var(--disp);letter-spacing:-.02em}
 @media (hover:hover){.home .cards button:hover{transform:translateY(-3px);box-shadow:0 2px 4px rgba(16,34,58,.06),0 14px 32px rgba(16,34,58,.14)}}
 .to-welcome{display:inline-flex;align-items:center;gap:4px;min-height:44px;margin:-12px 0 4px -4px;color:var(--brand);font-size:15px;font-weight:600}
-.welcome{max-width:var(--w);margin:0 auto;padding:calc(36px + env(safe-area-inset-top)) 16px calc(40px + env(safe-area-inset-bottom))}
-.welcome-top{display:grid;gap:28px}.welcome-top>*{min-width:0}
-.welcome h1{font:600 38px/1.08 var(--disp);letter-spacing:-.02em;text-wrap:balance}
-.welcome .lead{margin-top:14px;font-size:18px;line-height:1.5;color:var(--ink2);max-width:32em}
-.welcome .go{display:grid;gap:10px;margin-top:24px;max-width:420px}
-.welcome ul{list-style:none;display:grid;gap:20px;margin-top:32px}
-.welcome li{display:flex;gap:14px}.welcome li h2{font:600 18px/1.25 var(--disp)}.welcome li p{margin-top:4px;font-size:15px;color:var(--ink2)}
-.map figure{background:#DCE1E8;border-radius:22px;overflow:hidden;box-shadow:var(--lift)}
-.map .view{display:block;width:100%;overflow:auto;cursor:zoom-in}
-.map img{display:block;width:100%;max-width:660px;height:auto;margin:0 auto;-webkit-mask:linear-gradient(90deg,#0000,#000 3%,#000 97%,#0000);mask:linear-gradient(90deg,#0000,#000 3%,#000 97%,#0000)}
-.map .view.big{cursor:zoom-out}.map .view.big img{width:874px;max-width:none}
-.map figcaption{padding:10px 16px 12px;font-size:13px;color:#33445A;text-align:center}.map figcaption a{color:#0A4F82;font-weight:600}
+.welcome{max-width:860px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column;justify-content:center;gap:32px;padding:calc(28px + env(safe-area-inset-top)) 16px calc(28px + env(safe-area-inset-bottom))}
+.intro{text-align:center}
+.intro h1{font:600 36px/1.08 var(--disp);letter-spacing:-.02em;text-wrap:balance}
+.intro p{margin:12px auto 0;max-width:30em;font-size:17px;line-height:1.5;color:var(--ink2);text-wrap:balance}
+.intro .go{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:22px}.intro .go button{width:auto!important;min-width:200px;padding:0 26px}
+.inside{display:grid;gap:22px;background:var(--card);border-radius:24px;box-shadow:var(--lift);padding:22px 20px}
+.inside ul{list-style:none;display:grid;gap:18px;align-content:center}
+.inside li{display:flex;gap:14px;align-items:center}.inside h2{font:600 17px/1.25 var(--disp)}.inside li p{margin-top:2px;font-size:14px;line-height:1.4;color:var(--ink2)}
+.map{text-align:center;font-size:13px;color:var(--ink2)}
+.map>button{display:block;width:210px;margin:0 auto 8px;cursor:zoom-in;border-radius:20px}.map img{display:block;width:100%;height:auto}
+.map a{color:var(--brand);font-weight:600}
+.zoom{position:fixed;inset:0;z-index:60;overflow:auto;background:var(--bg);display:grid;padding:16px;animation:fade .2s}
+.zoom img{display:block;width:max(700px,min(94vw,92vh));max-width:none;height:auto;margin:auto;cursor:zoom-out}
+.zoom button{position:fixed;top:calc(12px + env(safe-area-inset-top));right:12px;width:44px;height:44px;border-radius:22px;background:var(--btn);color:var(--btn-ink);display:flex;align-items:center;justify-content:center}
+@media (max-width:419px){.intro h1{font-size:32px}.intro .go button{width:100%!important}}
+@media (min-width:600px){.inside{grid-template-columns:minmax(0,1fr) 250px;gap:28px;padding:26px 28px;align-items:center}.map>button{width:250px}}
 .hero{display:grid;gap:14px}.hero>*{min-width:0}
 .quick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .quick button{display:grid;gap:2px;align-content:start;text-align:left;background:var(--card);color:var(--ink);border-radius:16px;padding:10px;font-size:13px;line-height:1.3}
@@ -134,10 +138,9 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
   :root{--w:760px}
   .shell{max-width:1240px;--top:60px;padding-top:60px}
   .shell-main{padding-bottom:48px}
-  .home,.welcome{max-width:1240px}
-  .welcome{padding-top:48px}.welcome h1{font-size:54px}.welcome .lead{font-size:19px}
-  .welcome-top{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:56px;align-items:center}
-  .welcome ul{grid-template-columns:repeat(4,minmax(0,1fr));gap:28px;margin-top:44px}.welcome li{display:block}.welcome li h2{margin-top:12px}
+  .home{max-width:1240px}
+  .intro h1{font-size:50px}.intro p{font-size:18px}
+  .inside{grid-template-columns:minmax(0,1fr) 300px;gap:44px;padding:32px 40px}.map>button{width:300px}
   .home .cards{grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;padding:24px 16px}
   .home .cards button{flex-direction:column}
   .home .cover{width:100%;height:150px}.home .cover svg{width:214px;left:calc(50% - 107px)}
@@ -554,7 +557,7 @@ const isStarted = p => !!p && (!!p.bookmark || [p.read, p.scores, p.daily].some(
 function Home({progress, onPick, onWelcome}) {
   return (
     <main className="home">
-      <header><button className="to-welcome" onClick={onWelcome}><Icon name="back" size={18}/>Welcome page</button><h1>Choose your ISTQB course</h1><p style={{fontSize:17, lineHeight:1.45, color:"var(--ink2)", margin:"6px 0 0"}}>start your journey to becoming certified</p></header>
+      <header><button className="to-welcome" onClick={onWelcome}><Icon name="back" size={18}/>Back</button><h1>Choose your ISTQB course</h1><p style={{fontSize:17, lineHeight:1.45, color:"var(--ink2)", margin:"6px 0 0"}}>start your journey to becoming certified</p></header>
       <div className="cards">{COURSES.map(c => {
         const own = {...PROGRESS, ...progress[c.id]}, topics = c.sections.flatMap(s=>s.subsections.map(x=>`${s.id}|${x.id}`));
         const read = topics.filter(k=>own.read[k]).length, best = Math.max(-1, ...c.exams.filter(e=>e.minutes).map(e=>bestPct(own, e.id) ?? -1));
@@ -578,18 +581,26 @@ function Home({progress, onPick, onWelcome}) {
     </main>
   );
 }
-/* The ISTQB overview picture. Its labels are small on a phone, so a tap shows it at full size and it scrolls sideways */
+/* The ISTQB overview picture. It is small on the page, so a click opens it at a size where the labels can be read */
 function CertificationMap() {
-  const [big, setBig] = useState(false), view = useRef(null);
-  useEffect(() => { const v = view.current; if (big) v.scrollLeft = (v.scrollWidth-v.clientWidth)/2; }, [big]);
+  const [open, setOpen] = useState(false), view = useRef(null), closeBtn = useRef(null);
+  const src = FIGURES+"istqb-certifications.webp";
+  useEffect(() => {
+    if (!open) return;
+    const v = view.current, key = e => e.key==="Escape" && setOpen(false);
+    v.scrollLeft = (v.scrollWidth-v.clientWidth)/2; closeBtn.current.focus();
+    document.addEventListener("keydown", key); return () => document.removeEventListener("keydown", key);
+  }, [open]);
   return (
     <section className="map" aria-label="All ISTQB certifications">
-      <figure>
-        <button ref={view} className={big ? "view big" : "view"} aria-label={big ? "Make the picture smaller" : "Make the picture bigger"} onClick={()=>setBig(!big)}>
-          <img src={FIGURES+"istqb-certifications.webp"} width="874" height="834" alt="Map of ISTQB certifications. Foundation is in the centre. Around it are Core Advanced, Core Expert, Testing Specialist, Supporting Skills, Alliances and Add-On Certification."/>
-        </button>
-        <figcaption>All ISTQB certifications. Source: <a href="https://istqb.org/" target="_blank" rel="noopener noreferrer">istqb.org</a></figcaption>
-      </figure>
+      <button onClick={()=>setOpen(true)} aria-label="Make the picture bigger">
+        <img src={src} width="752" height="804" alt="Map of ISTQB certifications. Foundation is in the centre. Around it are Core Advanced, Core Expert, Testing Specialist, Supporting Skills, Alliances and Add-On Certification."/>
+      </button>
+      Click to enlarge. Source: <a href="https://istqb.org/" target="_blank" rel="noopener noreferrer">istqb.org</a>
+      {open && <div ref={view} className="zoom" role="dialog" aria-modal="true" aria-label="All ISTQB certifications" onClick={()=>setOpen(false)}>
+        <img src={src} width="752" height="804" alt=""/>
+        <button ref={closeBtn} aria-label="Close"><Icon name="close" size={22}/></button>
+      </div>}
     </section>
   );
 }
@@ -597,26 +608,26 @@ function CertificationMap() {
 /* ═════════════ Welcome ═════════════ */
 const EXAM_COUNT = COURSES.reduce((n,c)=>n+c.exams.filter(e=>e.minutes).length, 0);
 const FEATURES = [
-  ["book", "Learn the syllabus", "Read every section of the official syllabus, with short summaries and a glossary."],
-  ["clock", "Take real sample exams", `${EXAM_COUNT} official ISTQB sample exams with a timer, and the answers when you finish.`],
-  ["check", "Practise each section", "Short question sets with an explanation after every answer."],
-  ["target", "Fix your weak spots", "Every wrong answer is saved, so you can practise exactly what you missed."],
+  ["book", "Learn the syllabus", "Official text, short summaries and a glossary"],
+  ["clock", "Take real sample exams", `${EXAM_COUNT} official exams with a timer`],
+  ["check", "Practise each section", "Short quizzes with explanations"],
+  ["target", "Fix your weak spots", "Repeat the questions you got wrong"],
 ];
 function Welcome({current, onContinue, onCourses}) {
   return (
     <main className="welcome">
-      <div className="welcome-top">
-        <div>
-          <h1>Prepare for ISTQB, all in one place</h1>
-          <p className="lead">Syllabus, official sample exams and practice questions for {COURSES.length} ISTQB certifications. Pick a course and study at your own pace.</p>
-          <div className="go">
-            {current && <Btn onClick={onContinue}>Continue {current.name}</Btn>}
-            <Btn kind={current ? "secondary" : "primary"} onClick={onCourses}>Choose a course</Btn>
-          </div>
+      <div className="intro">
+        <h1>Prepare for ISTQB, all in one place</h1>
+        <p>Everything you need for {COURSES.length} ISTQB certifications. Pick a course and study at your own pace.</p>
+        <div className="go">
+          {current && <Btn onClick={onContinue}>Continue {current.name}</Btn>}
+          <Btn kind={current ? "secondary" : "primary"} onClick={onCourses}>Choose a course</Btn>
         </div>
+      </div>
+      <div className="inside">
+        <ul>{FEATURES.map(([icon,title,text]) => <li key={title}><SquareIcon name={icon} tone="brand"/><div><h2>{title}</h2><p>{text}</p></div></li>)}</ul>
         <CertificationMap/>
       </div>
-      <ul>{FEATURES.map(([icon,title,text]) => <li key={title}><SquareIcon name={icon} tone="brand"/><div><h2>{title}</h2><p>{text}</p></div></li>)}</ul>
     </main>
   );
 }
