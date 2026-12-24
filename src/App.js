@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useMemo, createContext, useContext } from "react";
+import { Fragment, useState, useEffect, useRef, useMemo, createContext, useContext } from "react";
 import { COURSES } from "./courses";
 import { AIProvider, useAI, useChats, topicAbout, questionAbout } from "./ai";
 import { EMPTY, display, press } from "./calc";
@@ -15,7 +15,7 @@ const CSS = `
   --brand:#0A609C; --brand-ink:#FFFFFF; --brand-soft:#D9EEFA; --accent:#FF7A1A;
   --ok:#17794A; --ok-soft:#DDF3E6; --bad:#C62A1E; --bad-soft:#FCE4E1; --warn:#9A5200; --warn-soft:#FFEBD6;
   --c1:#0A609C; --c1s:#D9EEFA; --c2:#0B736A; --c2s:#D5F0EC; --c3:#B5440A; --c3s:#FFE4D3; --c4:#6B46B8; --c4s:#EAE2FA; --c5:#A3285F; --c5s:#FBE0EC; --c6:#5B6410; --c6s:#EDF0CF; --c7:#3D4F9A; --c7s:#E2E7F9;
-  --tab:#FFFFFF; --font:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; --disp:"Outfit","Inter",-apple-system,"Segoe UI",sans-serif;
+  --tab:#FFFFFF; --font:"Plus Jakarta Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; --disp:"Plus Jakarta Sans",-apple-system,"Segoe UI",sans-serif;
   color-scheme:light;
 }
 :root[data-theme=dark]{
@@ -41,6 +41,13 @@ const CSS = `
 html{background:var(--bg)}
 .backdrop{position:fixed;inset:0;z-index:-1;width:100%;height:100%;color:var(--line);opacity:.3;pointer-events:none}
 :root[data-theme=dark] .backdrop{opacity:.38}
+.backdrop.travel,:root[data-theme=dark] .backdrop.travel{opacity:1}
+.travel circle{fill:var(--band);opacity:0;offset-rotate:0deg;animation:travel 7s cubic-bezier(.45,0,.55,1) infinite}
+:root[data-theme=dark] .travel circle{fill:#4FB3E8}
+@keyframes travel{0%{offset-distance:0%;opacity:0}8%{opacity:1}42%{opacity:1}50%,100%{offset-distance:100%;opacity:0}}
+@keyframes rise{from{opacity:0;transform:translateY(26px)}}
+@keyframes wheel{from{opacity:0;transform:rotate(-120deg) scale(.6)}}
+@keyframes lit{0%,28%,100%{background:var(--brand-soft);color:var(--brand);transform:none}4%,24%{background:var(--brand);color:var(--brand-ink);transform:scale(1.08)}}
 body{font-family:var(--font);color:var(--ink);font-size:16px;line-height:1.45;-webkit-font-smoothing:antialiased}
 button,input,textarea{font-family:inherit;font-size:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none}
@@ -59,7 +66,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 /* The colour band reaches both window edges, whatever the width of its column */
 .band{background:var(--band);color:var(--band-ink);box-shadow:0 0 0 100vmax var(--band);clip-path:inset(0 -100vmax);padding:calc(14px + env(safe-area-inset-top)) 16px 14px;margin-bottom:8px;position:relative}
 .band>*{position:relative}.band>.band-art{position:absolute;right:0;top:0;height:100%;width:min(62%,460px);opacity:.16}
-.band h1{font:600 26px/1.15 var(--disp);letter-spacing:-.015em}
+.band h1{font:700 26px/1.15 var(--disp);letter-spacing:-.015em}
 .band-row{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 14px}
 .band .kick{font-size:14px;font-weight:550}
 @media (max-width:359px){.band h1{font-size:22px}}
@@ -67,28 +74,32 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 @media (max-width:429px){.tabbar button{min-width:0;font-size:11.5px}.tabbar button i{padding:3px 11px}}
 .home{max-width:var(--w);margin:0 auto;min-height:100vh;padding-bottom:calc(32px + env(safe-area-inset-bottom))}
 .home .cards{display:grid;gap:12px;padding:16px}
-.home .cards button{display:flex;text-align:left;background:var(--card);border-radius:22px;overflow:hidden;box-shadow:var(--lift);transition:transform .18s ease,box-shadow .18s ease}
+.home .cards button{animation:rise .6s cubic-bezier(.2,.8,.2,1) backwards;display:flex;text-align:left;background:var(--card);border-radius:22px;overflow:hidden;box-shadow:var(--lift);transition:transform .18s ease,box-shadow .18s ease}
 .home .cover{flex:none;width:104px;align-self:stretch;background:var(--band);color:var(--band-ink);position:relative;overflow:hidden}.home .cover svg{position:absolute;inset:0;width:100%;height:100%}
 .home .about{flex:1;min-width:0;padding:16px;display:flex;flex-direction:column}
 .home header{padding:calc(28px + env(safe-area-inset-top)) 16px 4px}
-.home header h1{font:600 32px/1.1 var(--disp);letter-spacing:-.02em}
+.home header h1{font:700 32px/1.1 var(--disp);letter-spacing:-.02em}
 @media (hover:hover){.home .cards button:hover{transform:translateY(-3px);box-shadow:0 2px 4px rgba(16,34,58,.06),0 14px 32px rgba(16,34,58,.14)}}
 .to-welcome{display:inline-flex;align-items:center;gap:4px;min-height:44px;margin:-12px 0 4px -4px;color:var(--brand);font-size:15px;font-weight:600}
 .welcome{max-width:860px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column;justify-content:center;gap:32px;padding:calc(28px + env(safe-area-inset-top)) 16px calc(28px + env(safe-area-inset-bottom))}
 .intro{text-align:center}
-.intro h1{font:600 36px/1.08 var(--disp);letter-spacing:-.02em;text-wrap:balance}
-.intro p{margin:12px auto 0;max-width:30em;font-size:17px;line-height:1.5;color:var(--ink2);text-wrap:balance}
-.intro .go{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:22px}.intro .go button{width:auto!important;min-width:200px;padding:0 26px}
-.inside{display:grid;gap:22px;background:var(--card);border-radius:24px;box-shadow:var(--lift);padding:22px 20px}
+.intro h1{font:800 38px/1.08 var(--disp);letter-spacing:-.035em;text-wrap:balance}
+.intro h1 span{display:inline-block;animation:rise .7s cubic-bezier(.2,.8,.2,1) both}
+.intro p{margin:12px auto 0;max-width:30em;font-size:17px;line-height:1.5;color:var(--ink2);text-wrap:balance;animation:rise .7s .4s cubic-bezier(.2,.8,.2,1) both}.intro p span{display:block}
+.intro .go{animation:rise .7s .5s cubic-bezier(.2,.8,.2,1) both;display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:22px}.intro .go button{display:inline-flex;align-items:center;justify-content:center;gap:8px;width:auto!important;min-width:200px;padding:0 26px}
+.intro .go svg{transition:transform .2s ease}
+@media (hover:hover){.intro .go button:hover svg{transform:translateX(5px)}.map>button:hover img{transform:rotate(6deg) scale(1.04)}}
+.inside{animation:rise .8s .6s cubic-bezier(.2,.8,.2,1) both;display:grid;gap:22px;background:var(--card);border-radius:24px;box-shadow:var(--lift);padding:22px 20px}
 .inside ul{list-style:none;display:grid;gap:18px;align-content:center}
-.inside li{display:flex;gap:14px;align-items:center}.inside h2{font:600 17px/1.25 var(--disp)}.inside li p{margin-top:2px;font-size:14px;line-height:1.4;color:var(--ink2)}
+.inside .tile{flex:none;width:42px;height:42px;border-radius:13px;display:flex;align-items:center;justify-content:center;background:var(--brand-soft);color:var(--brand);animation:lit 10s ease-in-out infinite}
+.inside li{display:flex;gap:14px;align-items:center}.inside h2{font:700 17px/1.25 var(--disp)}.inside li p{margin-top:2px;font-size:14px;line-height:1.4;color:var(--ink2)}
 .map{text-align:center;font-size:13px;color:var(--ink2)}
-.map>button{display:block;width:210px;margin:0 auto 8px;cursor:zoom-in;border-radius:20px}.map img{display:block;width:100%;height:auto}
+.map>button{display:block;width:210px;margin:0 auto 8px;cursor:zoom-in;border-radius:20px}.map img{display:block;width:100%;height:auto;transition:transform .5s cubic-bezier(.2,.8,.2,1)}.map>button{animation:wheel 1.3s .7s cubic-bezier(.2,.8,.2,1) both}
 .map a{color:var(--brand);font-weight:600}
 .zoom{position:fixed;inset:0;z-index:60;overflow:auto;background:var(--bg);display:grid;padding:16px;animation:fade .2s}
 .zoom img{display:block;width:max(700px,min(94vw,92vh));max-width:none;height:auto;margin:auto;cursor:zoom-out}
 .zoom button{position:fixed;top:calc(12px + env(safe-area-inset-top));right:12px;width:44px;height:44px;border-radius:22px;background:var(--btn);color:var(--btn-ink);display:flex;align-items:center;justify-content:center}
-@media (max-width:419px){.intro h1{font-size:32px}.intro .go button{width:100%!important}}
+@media (max-width:419px){.intro h1{font-size:33px}.intro .go button{width:100%!important}}
 @media (min-width:600px){.inside{grid-template-columns:minmax(0,1fr) 250px;gap:28px;padding:26px 28px;align-items:center}.map>button{width:250px}}
 .hero{display:grid;gap:14px}.hero>*{min-width:0}
 .quick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
@@ -139,7 +150,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
   .shell{max-width:1240px;--top:60px;padding-top:60px}
   .shell-main{padding-bottom:48px}
   .home{max-width:1240px}
-  .intro h1{font-size:50px}.intro p{font-size:18px}
+  .intro h1{font-size:54px}.intro p{font-size:18px}
   .inside{grid-template-columns:minmax(0,1fr) 300px;gap:44px;padding:32px 40px}.map>button{width:300px}
   .home .cards{grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;padding:24px 16px}
   .home .cards button{flex-direction:column}
@@ -148,7 +159,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
   .home header{padding-top:52px}.home header h1{font-size:42px}
   .tabbar{top:0;bottom:auto;border-top:0;border-bottom:1px solid var(--sep);padding:0}
   .tabbar-in{max-width:1240px;min-height:60px;align-items:center;gap:4px;padding:0 16px}
-  .app-name{display:block;margin-right:auto;font:600 20px var(--disp);letter-spacing:-.01em}
+  .app-name{display:block;margin-right:auto;font:700 20px var(--disp);letter-spacing:-.01em}
   .tabbar button{flex:none;flex-direction:row;gap:7px;min-height:42px;padding:0 16px;border-radius:21px;font-size:15px}
   .tabbar button i,.tabbar button[aria-current] i{padding:0;background:none;color:inherit}
   .tabbar button[aria-current]{background:var(--band);color:var(--band-ink)}
@@ -167,9 +178,9 @@ const C = {
   screen:{maxWidth:"var(--w)", margin:"0 auto", minHeight:"100vh", position:"relative"},
   pad:{padding:"0 16px"},
   card:{background:"var(--card)", borderRadius:20, boxShadow:"var(--lift)"},
-  h1:{fontFamily:"var(--disp)", fontSize:34, fontWeight:600, letterSpacing:"-.02em", lineHeight:1.1},
-  h2:{fontFamily:"var(--disp)", fontSize:22, fontWeight:600, letterSpacing:"-.01em"},
-  label:{fontFamily:"var(--disp)", fontSize:20, fontWeight:600, color:"var(--ink)", letterSpacing:"-.01em", margin:"28px 0 12px"},
+  h1:{fontFamily:"var(--disp)", fontSize:34, fontWeight:700, letterSpacing:"-.02em", lineHeight:1.1},
+  h2:{fontFamily:"var(--disp)", fontSize:22, fontWeight:700, letterSpacing:"-.01em"},
+  label:{fontFamily:"var(--disp)", fontSize:20, fontWeight:700, color:"var(--ink)", letterSpacing:"-.01em", margin:"28px 0 12px"},
   small:{fontSize:13, color:"var(--ink2)"},
 };
 const CH_COLORS = Object.fromEntries([1,2,3,4,5,6,7].map(n=>[n,[`var(--c${n})`,`var(--c${n}s)`]]));
@@ -243,11 +254,18 @@ const ART = {
 };
 const Art = ({tone, className, align="xMidYMid", fit="slice"}) => <svg className={className} viewBox="0 0 200 140" preserveAspectRatio={`${align} ${fit}`} aria-hidden="true">{ART[tone]}</svg>;
 /* The page background is a state transition diagram, one of the test techniques in the syllabus */
+const ARROWS = ["M136 140Q270 60 394 86","M465 92Q600 90 712 166","M828 182Q960 90 1058 104","M112 192Q130 330 202 392","M310 420Q440 380 557 460","M642 462Q780 390 910 468","M745 244Q650 320 612 426","M1094 152Q1080 340 1004 454","M220 484Q150 590 104 710","M280 484Q350 640 414 752","M134 768Q260 850 388 798","M472 796Q600 850 718 772","M622 508Q720 600 752 708","M984 526Q1050 640 1104 746","M822 768Q960 850 1074 800"];
 const Backdrop = () => (
   <svg className="backdrop" viewBox="0 0 1200 900" preserveAspectRatio="xMidYMid slice" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
     <defs><marker id="tip" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M1 1l8 4-8 4" stroke="currentColor" strokeWidth="1.8"/></marker></defs>
     {[[90,150,46],[430,90,34],[770,190,58],[1100,110,40],[250,430,60],[600,470,42],[960,480,50],[80,760,54],[430,790,40],[770,760,52],[1120,790,44]].map(([x,y,q],i)=><g key={i}><circle cx={x} cy={y} r={q}/>{i%4===2 && <circle cx={x} cy={y} r={q-9}/>}{i%4===1 && <circle cx={x} cy={y} r={q} fill="currentColor" stroke="none" opacity=".35"/>}</g>)}
-    {["M136 140Q270 60 394 86","M465 92Q600 90 712 166","M828 182Q960 90 1058 104","M112 192Q130 330 202 392","M310 420Q440 380 557 460","M642 462Q780 390 910 468","M745 244Q650 320 612 426","M1094 152Q1080 340 1004 454","M220 484Q150 590 104 710","M280 484Q350 640 414 752","M134 768Q260 850 388 798","M472 796Q600 850 718 772","M622 508Q720 600 752 708","M984 526Q1050 640 1104 746","M822 768Q960 850 1074 800"].map(d=><path key={d} d={d} markerEnd="url(#tip)"/>)}
+    {ARROWS.map(d=><path key={d} d={d} markerEnd="url(#tip)"/>)}
+  </svg>
+);
+/* On the start pages, dots travel along some of the arrows, one after the other */
+const Travellers = () => (
+  <svg className="backdrop travel" viewBox="0 0 1200 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    {[0,2,3,4,5,9,11,13].map((n,i)=><circle key={n} r="7" style={{offsetPath:`path("${ARROWS[n]}")`, animationDelay:`${(i*1.7)%7}s`}}/>)}
   </svg>
 );
 
@@ -518,8 +536,8 @@ export default function App() {
   };
 
   const shared = body => <CourseContext.Provider value={course}><AIProvider value={{...chat, open:setAbout}}>{body}<AskSheet about={about} onClose={()=>setAbout(null)}/></AIProvider></CourseContext.Provider>;
-  if (welcome) return <><Backdrop/><Welcome current={isStarted(allProgress[course.id]) ? course : null} onContinue={()=>enter(course.id)} onCourses={()=>setWelcome(false)}/></>;
-  if (home) return <><Backdrop/><Home progress={allProgress} onPick={enter} onWelcome={()=>setWelcome(true)}/></>;
+  if (welcome) return <><Backdrop/><Travellers/><Welcome current={isStarted(allProgress[course.id]) ? course : null} onContinue={()=>enter(course.id)} onCourses={()=>setWelcome(false)}/></>;
+  if (home) return <><Backdrop/><Travellers/><Home progress={allProgress} onPick={enter} onWelcome={()=>setWelcome(true)}/></>;
   if (quiz) return shared(<QuizFlow key={quiz.key} quiz={quiz} notes={st.notes} setNote={setNote} onDone={onQuizDone} onClose={()=>setQuiz(null)} onRetry={()=>setQuiz({...quiz, key:Date.now(), questions:quiz.reshuffle?shuffle(quiz.questions):quiz.questions})}/>);
 
   const screens = {
@@ -558,16 +576,16 @@ function Home({progress, onPick, onWelcome}) {
   return (
     <main className="home">
       <header><button className="to-welcome" onClick={onWelcome}><Icon name="back" size={18}/>Back</button><h1>Choose your ISTQB course</h1><p style={{fontSize:17, lineHeight:1.45, color:"var(--ink2)", margin:"6px 0 0"}}>start your journey to becoming certified</p></header>
-      <div className="cards">{COURSES.map(c => {
+      <div className="cards">{COURSES.map((c,n) => {
         const own = {...PROGRESS, ...progress[c.id]}, topics = c.sections.flatMap(s=>s.subsections.map(x=>`${s.id}|${x.id}`));
         const read = topics.filter(k=>own.read[k]).length, best = Math.max(-1, ...c.exams.filter(e=>e.minutes).map(e=>bestPct(own, e.id) ?? -1));
         return (
-          <button key={c.id} onClick={()=>onPick(c.id)}>
+          <button key={c.id} onClick={()=>onPick(c.id)} style={{animationDelay:`${n*70}ms`}}>
             <span className="cover" data-tone={c.tone}><Art tone={c.tone}/></span>
             <span className="about">
             <span style={{display:"flex", alignItems:"center", gap:14, width:"100%"}}>
               <span style={{flex:1, minWidth:0}}>
-                <span style={{display:"block", fontFamily:"var(--disp)", fontSize:20, fontWeight:600, lineHeight:1.2}}>{c.name}</span>
+                <span style={{display:"block", fontFamily:"var(--disp)", fontSize:20, fontWeight:700, lineHeight:1.2}}>{c.name}</span>
                 <span style={{...C.small, display:"block", marginTop:2}}>{c.code}</span>
               </span>
               <Icon name="chev" size={20} color="var(--ink3)"/>
@@ -616,15 +634,15 @@ function Welcome({current, onContinue, onCourses}) {
   return (
     <main className="welcome">
       <div className="intro">
-        <h1>Prepare for ISTQB, all in one place</h1>
-        <p>Everything you need for your ISTQB certification. Pick a course and study at your own pace.</p>
+        <h1>{"Prepare for ISTQB, all in one place".split(" ").map((w,i) => <Fragment key={i}><span style={{animationDelay:`${i*60}ms`}}>{w}</span>{" "}</Fragment>)}</h1>
+        <p><span>Everything you need for your ISTQB certification</span><span>Pick a course and study at your own pace</span></p>
         <div className="go">
-          {current && <Btn onClick={onContinue}>Continue {current.name}</Btn>}
-          <Btn kind={current ? "secondary" : "primary"} onClick={onCourses}>Choose a course</Btn>
+          {current && <Btn onClick={onContinue}>Continue {current.name}<Icon name="chev" size={18}/></Btn>}
+          <Btn kind={current ? "secondary" : "primary"} onClick={onCourses}>Choose a course{!current && <Icon name="chev" size={18}/>}</Btn>
         </div>
       </div>
       <div className="inside">
-        <ul>{FEATURES.map(([icon,title,text]) => <li key={title}><SquareIcon name={icon} tone="brand"/><div><h2>{title}</h2><p>{text}</p></div></li>)}</ul>
+        <ul>{FEATURES.map(([icon,title,text],i) => <li key={title}><span className="tile" style={{animationDelay:`${1.6+i*2.5}s`}}><Icon name={icon} size={22}/></span><div><h2>{title}</h2><p>{text}</p></div></li>)}</ul>
         <CertificationMap/>
       </div>
     </main>
@@ -770,7 +788,7 @@ function Learn({st, up, nav, setNav, start, goPractice, openTerm}) {
               <div style={{display:"flex", alignItems:"center", gap:12, margin:"20px 4px 10px"}}>
                 <Ring pct={rn/subs.length*100} size={44} stroke={5} color={c}><span style={{fontSize:13}}>{ch.ch}</span></Ring>
                 <div style={{flex:1}}>
-                  <div style={{fontFamily:"var(--disp)", fontSize:21, fontWeight:600, lineHeight:1.2}}>{ch.chTitle}</div>
+                  <div style={{fontFamily:"var(--disp)", fontSize:21, fontWeight:700, lineHeight:1.2}}>{ch.chTitle}</div>
                   <div style={C.small}>{ch.time} · {rn}/{subs.length} topics read</div>
                 </div>
               </div>
@@ -838,7 +856,7 @@ function Practice({st, start, chooseMode, openSec, setOpenSec}) {
           return (
             <Group key={ch.ch} style={{marginBottom:10}}>
               <h3><button aria-expanded={on} onClick={()=>setOpenSec(o=>({...o,[ch.ch]:!o[ch.ch]}))} style={{display:"flex", alignItems:"center", gap:12, width:"100%", minHeight:64, padding:"12px 16px", textAlign:"left"}}>
-                <span style={{width:40, height:40, flex:"none", borderRadius:12, background:cs, color:c, fontFamily:"var(--disp)", fontSize:20, fontWeight:600, display:"flex", alignItems:"center", justifyContent:"center"}}>{ch.ch}</span>
+                <span style={{width:40, height:40, flex:"none", borderRadius:12, background:cs, color:c, fontFamily:"var(--disp)", fontSize:20, fontWeight:700, display:"flex", alignItems:"center", justifyContent:"center"}}>{ch.ch}</span>
                 <span style={{flex:1, minWidth:0}}>
                   <span style={{display:"block", fontSize:16, fontWeight:600}}>{ch.chTitle}</span>
                   <span style={{display:"block", fontSize:13, fontWeight:400, color:"var(--ink2)", marginTop:2}}>{n} questions · {done} of {subs.length} subsections practised</span>
