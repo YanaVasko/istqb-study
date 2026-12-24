@@ -80,8 +80,9 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 .home header{padding:calc(28px + env(safe-area-inset-top)) 16px 4px}
 .home header h1{font:700 32px/1.1 var(--disp);letter-spacing:-.02em}
 @media (hover:hover){.home .cards button:hover{transform:translateY(-3px);box-shadow:0 2px 4px rgba(16,34,58,.06),0 14px 32px rgba(16,34,58,.14)}}
+.theme-switch{position:absolute;z-index:5;top:calc(14px + env(safe-area-inset-top));right:16px;display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:0 16px;border-radius:22px;background:var(--card);color:var(--ink);box-shadow:var(--lift);font-size:14px;font-weight:600}
 .to-welcome{display:inline-flex;align-items:center;gap:4px;min-height:44px;margin:-12px 0 4px -4px;color:var(--brand);font-size:15px;font-weight:600}
-.welcome{max-width:860px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column;justify-content:center;gap:32px;padding:calc(28px + env(safe-area-inset-top)) 16px calc(28px + env(safe-area-inset-bottom))}
+.welcome{max-width:860px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column;justify-content:center;gap:32px;padding:calc(76px + env(safe-area-inset-top)) 16px calc(28px + env(safe-area-inset-bottom))}
 .intro{text-align:center}
 .intro h1{font:800 38px/1.08 var(--disp);letter-spacing:-.035em;text-wrap:balance}
 .intro h1 span{display:inline-block;animation:rise .7s cubic-bezier(.2,.8,.2,1) both}
@@ -200,7 +201,7 @@ const Icon = ({name, size=24, color="currentColor", stroke=2}) => {
     search:"M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.3-4.3", retry:"M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5",
     target:"M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10zM12 13a1 1 0 1 0 0-2 1 1 0 0 0 0 2z",
     ask:"M20.5 12a8 8 0 0 1-8 8H4l1.8-3A8 8 0 1 1 20.5 12zM9 12h.01M12.5 12h.01M16 12h.01", send:"M12 19V5M6 11l6-6 6 6", stop:"M8 8h8v8H8z", trash:"M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13",
-    calc:"M6 2h12a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1zM8.5 6h7v3h-7zM8.5 13h.01M12 13h.01M15.5 13h.01M8.5 17.5h.01M12 17.5h.01M15.5 17.5h.01", note:"M4 20h4L19 9l-4-4L4 16zM13 7l4 4",
+    calc:"M6 2h12a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1zM8.5 6h7v3h-7zM8.5 13h.01M12 13h.01M15.5 13h.01M8.5 17.5h.01M12 17.5h.01M15.5 17.5h.01", sun:"M12 16.5a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9zM12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4", moon:"M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11z", note:"M4 20h4L19 9l-4-4L4 16zM13 7l4 4",
     tick:"M5 12.5 10 17 19 7", calendar:"M4 6h16v15H4zM4 10h16M8 3v4M16 3v4",
   }[name];
   return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={stroke} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={p}/></svg>;
@@ -492,6 +493,13 @@ function NavBar({title, onBack, backLabel="Back", right}) {
 }
 const Pill = ({children, color="var(--ink2)", bg="var(--card2)"}) => <span style={{display:"inline-flex", alignItems:"center", gap:4, fontSize:12, fontWeight:650, padding:"3px 9px", borderRadius:14, color, background:bg}}>{children}</span>;
 
+const shownTheme = theme => theme!=="system" ? theme : window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+/* The start pages have no More tab, so they carry their own switch for the same setting */
+function ThemeSwitch({theme, setTheme}) {
+  const next = shownTheme(theme)==="dark" ? "light" : "dark";
+  return <button className="theme-switch press" aria-label={`Change to the ${next} style`} onClick={()=>setTheme(next)}><Icon name={next==="dark" ? "moon" : "sun"} size={18}/>{next==="dark" ? "Dark" : "Light"}</button>;
+}
+
 /* ═════════════ App ═════════════ */
 export default function App() {
   const [st, up, course, allProgress, openCourse] = useAppState();
@@ -510,7 +518,7 @@ export default function App() {
 
   useEffect(() => { const el=document.createElement("style"); el.textContent=CSS; document.head.appendChild(el); return ()=>el.remove(); }, []);
   useEffect(() => {
-    const apply = () => { const dark = st.theme==="dark" || (st.theme==="system" && window.matchMedia("(prefers-color-scheme: dark)").matches); document.documentElement.dataset.theme = dark?"dark":"light"; };
+    const apply = () => { document.documentElement.dataset.theme = shownTheme(st.theme); };
     apply(); const mq = window.matchMedia("(prefers-color-scheme: dark)"); mq.addEventListener?.("change", apply); return () => mq.removeEventListener?.("change", apply);
   }, [st.theme]);
   useEffect(() => { document.documentElement.dataset.tone = home ? "home" : course.tone; }, [home, course.tone]);
@@ -536,8 +544,9 @@ export default function App() {
   };
 
   const shared = body => <CourseContext.Provider value={course}><AIProvider value={{...chat, open:setAbout}}>{body}<AskSheet about={about} onClose={()=>setAbout(null)}/></AIProvider></CourseContext.Provider>;
-  if (welcome) return <><Backdrop/><Travellers/><Welcome current={isStarted(allProgress[course.id]) ? course : null} onContinue={()=>enter(course.id)} onCourses={()=>setWelcome(false)}/></>;
-  if (home) return <><Backdrop/><Travellers/><Home progress={allProgress} onPick={enter} onWelcome={()=>setWelcome(true)}/></>;
+  const themeSwitch = <ThemeSwitch theme={st.theme} setTheme={theme=>up(()=>({theme}))}/>;
+  if (welcome) return <><Backdrop/><Travellers/>{themeSwitch}<Welcome current={isStarted(allProgress[course.id]) ? course : null} onContinue={()=>enter(course.id)} onCourses={()=>setWelcome(false)}/></>;
+  if (home) return <><Backdrop/><Travellers/>{themeSwitch}<Home progress={allProgress} onPick={enter} onWelcome={()=>setWelcome(true)}/></>;
   if (quiz) return shared(<QuizFlow key={quiz.key} quiz={quiz} notes={st.notes} setNote={setNote} onDone={onQuizDone} onClose={()=>setQuiz(null)} onRetry={()=>setQuiz({...quiz, key:Date.now(), questions:quiz.reshuffle?shuffle(quiz.questions):quiz.questions})}/>);
 
   const screens = {
@@ -1305,7 +1314,7 @@ function More({st, up}) {
         <Group>
           <div style={{padding:"12px 16px"}}>
             <div style={{fontSize:16, marginBottom:10}}>Appearance</div>
-            <Segmented value={st.theme==="system" ? (window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light") : st.theme} onChange={v=>up(()=>({theme:v}))} options={[["light","Light"],["dark","Dark"]]}/>
+            <Segmented value={shownTheme(st.theme)} onChange={v=>up(()=>({theme:v}))} options={[["light","Light"],["dark","Dark"]]}/>
           </div>
         </Group>
 
