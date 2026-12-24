@@ -842,7 +842,8 @@ function QuizFlow({quiz, notes, setNote, onDone, onClose, onRetry}) {
             {it.q.scenario && <div style={{fontSize:14, color:"var(--ink2)", marginBottom:8}}><QText text={it.q.scenario}/></div>}
             <div style={{marginBottom:12}}><QStem text={it.q.q} size={16}/></div>
             {exam && (notes[it.q.id] || edited[it.q.id]) && <Note text={notes[it.q.id]||""} onChange={t=>{ setEdited(p=>({...p, [it.q.id]:true})); setNote(it.q.id, t); }}/>}
-            {it.q.opts.map((o,i)=> <Option key={i} i={i} text={o} state={it.q.ans.includes(i)?"right":it.a.includes(i)?"wrong":"idle"} disabled/>)}
+            <SelectHint need={it.q.ans.length}/>
+            {it.q.opts.map((o,i)=> <Option key={i} i={i} text={o} multi={it.q.ans.length>1} state={it.q.ans.includes(i)?"right":it.a.includes(i)?"wrong":"idle"} disabled/>)}
             <Explain q={it.q}/>
           </div>
         ))}
@@ -866,6 +867,15 @@ function Option({i, text, state, onClick, disabled, multi}) {
       </span>
       <span style={{flex:1, paddingTop:2}}><QText text={text}/></span>
     </button>
+  );
+}
+/* How many answers a question needs. With picked, it also counts the answers chosen so far. */
+function SelectHint({need, picked}) {
+  return (
+    <div style={{display:"flex", flexWrap:"wrap", alignItems:"center", gap:"4px 10px", margin:"14px 0 12px", fontSize:16, fontWeight:700, color:"var(--brand)"}}>
+      {selectText(need)}
+      {need>1 && picked!==undefined && <span aria-live="polite" style={{fontSize:14, fontWeight:600, color:"var(--ink2)"}}>{picked} of {need} selected</span>}
+    </div>
   );
 }
 /* Official questions carry ISTQB's own rationale. The study note is always shown as a separate block. */
@@ -982,7 +992,7 @@ function Runner({quiz, notes, setNote, onFinish, onExit}) {
         {q.scenario && <div style={{...C.card, padding:14, fontSize:15, color:"var(--ink2)", marginBottom:14, borderLeft:"4px solid var(--brand)"}}><strong style={{color:"var(--ink)"}}>Scenario. </strong><QText text={q.scenario}/></div>}
         <div style={{marginBottom:8}}><QStem text={q.q} size={18}/></div>
         {!practice && (hasNote || noteOpen===q.id) && <Note inputRef={noteRef} text={notes[q.id]||""} onChange={t=>{ setNoteOpen(q.id); setNote(q.id, t); }}/>}
-        <div style={{fontSize:13, color:"var(--ink3)", marginBottom:16}}>{selectText(need)}</div>
+        <SelectHint need={need} picked={isChecked ? undefined : ua.length}/>
         {q.opts.map((o,i)=> <Option key={i} i={i} text={o} multi={need>1} state={optState(i)} onClick={()=>pick(i)} disabled={isChecked}/>)}
         {isChecked && (<>
           <div style={{display:"flex", alignItems:"center", gap:10, margin:"6px 0 10px", fontSize:17, fontWeight:700, color:ok?"var(--ok)":"var(--bad)"}}>
