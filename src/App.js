@@ -14,7 +14,7 @@ const CSS = `
   --band:#4FB3E8; --band-ink:#10223A; --band-soft:rgba(255,255,255,.42); --panel:#10223A; --btn:#10223A; --btn-ink:#FFFFFF;
   --brand:#0A609C; --brand-ink:#FFFFFF; --brand-soft:#D9EEFA; --accent:#FF7A1A;
   --ok:#17794A; --ok-soft:#DDF3E6; --bad:#C62A1E; --bad-soft:#FCE4E1; --warn:#9A5200; --warn-soft:#FFEBD6;
-  --c1:#0A609C; --c1s:#D9EEFA; --c2:#0B736A; --c2s:#D5F0EC; --c3:#B5440A; --c3s:#FFE4D3; --c4:#6B46B8; --c4s:#EAE2FA; --c5:#A3285F; --c5s:#FBE0EC; --c6:#5B6410; --c6s:#EDF0CF;
+  --c1:#0A609C; --c1s:#D9EEFA; --c2:#0B736A; --c2s:#D5F0EC; --c3:#B5440A; --c3s:#FFE4D3; --c4:#6B46B8; --c4s:#EAE2FA; --c5:#A3285F; --c5s:#FBE0EC; --c6:#5B6410; --c6s:#EDF0CF; --c7:#3D4F9A; --c7s:#E2E7F9;
   --tab:#FFFFFF; --font:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; --disp:"Outfit","Inter",-apple-system,"Segoe UI",sans-serif;
   color-scheme:light;
 }
@@ -23,16 +23,20 @@ const CSS = `
   --band:#12547F; --band-ink:#FFFFFF; --band-soft:rgba(255,255,255,.2); --panel:#1A3857; --btn:#4FB3E8; --btn-ink:#0B1726;
   --brand:#6CC4F2; --brand-ink:#0B1726; --brand-soft:#17405F; --accent:#FF8F3D;
   --ok:#4CCB87; --ok-soft:#143B2A; --bad:#FF8376; --bad-soft:#45211F; --warn:#FFB35C; --warn-soft:#432F19;
-  --c1:#6CC4F2; --c1s:#17405F; --c2:#4FCFC0; --c2s:#12403D; --c3:#FF9C66; --c3s:#472A1B; --c4:#B9A2F5; --c4s:#33275A; --c5:#F58FBB; --c5s:#4A2036; --c6:#C5D05A; --c6s:#363B14;
+  --c1:#6CC4F2; --c1s:#17405F; --c2:#4FCFC0; --c2s:#12403D; --c3:#FF9C66; --c3s:#472A1B; --c4:#B9A2F5; --c4s:#33275A; --c5:#F58FBB; --c5s:#4A2036; --c6:#C5D05A; --c6s:#363B14; --c7:#A3B4F7; --c7s:#26315F;
   --tab:#0B1726; color-scheme:dark;
 }
 /* Each course has its own colour. The attribute is set on the page, and on the course cards of the start page */
 [data-tone=coral]{--band:#FF9F85;--line:#E9755A;--bg:#FCF0EC}
 [data-tone=violet]{--band:#B8A1F7;--line:#9576EA;--bg:#F2EEFC}
 [data-tone=sky]{--band:#4FB3E8;--line:#4FB3E8;--bg:#EAF3FA}
+[data-tone=teal]{--band:#4CC9A8;--line:#2FAE8D;--bg:#EAF7F3}
+[data-tone=rose]{--band:#F593B8;--line:#E0709B;--bg:#FCEEF4}
 :root[data-theme=dark][data-tone=coral],:root[data-theme=dark] [data-tone=coral]{--band:#8A3D2A;--line:#B8614B;--bg:#0B1726}
 :root[data-theme=dark][data-tone=violet],:root[data-theme=dark] [data-tone=violet]{--band:#55409E;--line:#7C66CC;--bg:#0B1726}
 :root[data-theme=dark][data-tone=sky],:root[data-theme=dark] [data-tone=sky]{--band:#12547F;--line:#2C6E99;--bg:#0B1726}
+:root[data-theme=dark][data-tone=teal],:root[data-theme=dark] [data-tone=teal]{--band:#12604F;--line:#2C8A74;--bg:#0B1726}
+:root[data-theme=dark][data-tone=rose],:root[data-theme=dark] [data-tone=rose]{--band:#863356;--line:#B4567E;--bg:#0B1726}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 html{background:var(--bg)}
 .backdrop{position:fixed;inset:0;z-index:-1;width:100%;height:100%;color:var(--line);opacity:.3;pointer-events:none}
@@ -149,7 +153,7 @@ const C = {
   label:{fontFamily:"var(--disp)", fontSize:20, fontWeight:600, color:"var(--ink)", letterSpacing:"-.01em", margin:"28px 0 12px"},
   small:{fontSize:13, color:"var(--ink2)"},
 };
-const CH_COLORS = Object.fromEntries([1,2,3,4,5,6].map(n=>[n,[`var(--c${n})`,`var(--c${n}s)`]]));
+const CH_COLORS = Object.fromEntries([1,2,3,4,5,6,7].map(n=>[n,[`var(--c${n})`,`var(--c${n}s)`]]));
 
 /* ═════════════ Icons (inline SVG) ═════════════ */
 const Icon = ({name, size=24, color="currentColor", stroke=2}) => {
@@ -197,6 +201,25 @@ const ART = {
     {[30,70,110].map(y=><rect key={y} x="26" y={y-10} width="34" height="20" rx="7" fill={PALE}/>)}
     {[20,54,88,122].map((y,i)=><circle key={y} cx="104" cy={y} r="10" fill={i===1?"currentColor":"#fff"} stroke="currentColor" strokeWidth="2.5"/>)}
     {[30,70,110].map((y,i)=><rect key={y} x="146" y={y-10} width="34" height="20" rx="7" fill={i===1?"currentColor":PALE}/>)}
+  </>,
+  // Confusion matrix: predictions against the actual result, right ones on the diagonal
+  teal: <>
+    {[[62,24,1],[104,24,0],[62,66,0],[104,66,1]].map(([x,y,hit])=><g key={`${x}${y}`}>
+      <rect x={x} y={y} width="38" height="38" rx="9" fill={hit?"currentColor":PALE} opacity={hit?.88:1}/>
+      <path d={hit?`M${x+11} ${y+20}l6 6 11-13`:`M${x+13} ${y+13}l12 12m0-12-12 12`} fill="none" stroke={hit?"var(--band)":"currentColor"} strokeWidth={hit?5:3.5} strokeLinecap="round" strokeLinejoin="round"/>
+    </g>)}
+    {[34,76].map(y=><rect key={y} x="28" y={y} width="24" height="18" rx="6" fill={PALE}/>)}
+    <path d="M62 118H142m-7-5 7 5-7 5" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
+  </>,
+  // Decision table: conditions above the line, actions below
+  rose: <>
+    {[0,1,2].map(r=><rect key={r} x="22" y={22+r*24+(r===2?10:0)} width="44" height="16" rx="6" fill="currentColor" opacity=".55"/>)}
+    <path d="M18 74H182" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"/>
+    <rect x="22" y="106" width="44" height="16" rx="6" fill="currentColor" opacity=".55"/>
+    {[0,1,2,3].flatMap(c=>[0,1,2,3].map(r=>{ const x=76+c*28, y=18+r*24+(r>1?14:0), on=["1100","1010","1000","0111"][r][c]==="1"; return <g key={`${c}${r}`}>
+      <rect x={x} y={y} width="24" height="20" rx="6" fill={on?"currentColor":PALE} opacity={on?.88:1}/>
+      <path d={on?`M${x+7} ${y+10}l4 4 7-8`:`M${x+8} ${y+10}h8`} fill="none" stroke={on?"var(--band)":"currentColor"} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/>
+    </g>; }))}
   </>,
 };
 const Art = ({tone, className, align="xMidYMid", fit="slice"}) => <svg className={className} viewBox="0 0 200 140" preserveAspectRatio={`${align} ${fit}`} aria-hidden="true">{ART[tone]}</svg>;
@@ -290,6 +313,19 @@ function QStem({text, size=17}) {
   return <div style={{fontSize:size, lineHeight:1.5}}>{blocks.map(({l,i,rows})=> rows ? <Table key={i} rows={rows}/> : !l.trim()
     ? <div key={i} style={{height:10}}/>
     : <div key={i} style={{fontWeight:set.has(i)?700:400, color:set.has(i)?"var(--ink)":"var(--ink2)", marginTop:set.has(i)&&i>0&&!set.has(i-1)?4:0}}><QText text={l}/></div>)}</div>;
+}
+/* Official text of an answer: one block per line. Some rationales contain a table or a figure */
+function Rationale({text}) {
+  const lines = text.split("\n");
+  return lines.map((l,i) => {
+    if (!l.trim()) return null;
+    if (l.startsWith("|")) {
+      if (i && lines[i-1].startsWith("|")) return null;
+      let end = i; while (lines[end]?.startsWith("|")) end++;
+      return <Table key={i} rows={lines.slice(i, end)}/>;
+    }
+    return <div key={i} style={{marginBottom:6}}><QText text={l}/></div>;
+  });
 }
 function RichText({text}) {
   if (!text) return null;
@@ -886,7 +922,7 @@ function Explain({q}) {
   const head = (t, sub) => <div style={{fontSize:13, fontWeight:700, color:"var(--ink)", marginBottom:6}}>{t}{sub && <span style={{fontWeight:500, color:"var(--ink2)"}}> · {sub}</span>}</div>;
   return (<>
     {q.exp && <div style={box}>{head(q.official?"Study note":"Explanation", q.official?"written for this app, not by ISTQB":"")}<QText text={q.exp}/></div>}
-    {q.official && <div style={box}>{head("Official ISTQB rationale")}{q.official.split("\n").map((l,i)=> l.trim() ? <div key={i} style={{marginBottom:6}}>{l}</div> : null)}</div>}
+    {q.official && <div style={box}>{head("Official ISTQB rationale")}<Rationale text={q.official}/></div>}
     <Btn kind="secondary" style={{marginTop:10, minHeight:46}} onClick={()=>ai.open(questionAbout(q))}><AskLabel>Ask AI about this question</AskLabel></Btn>
   </>);
 }
