@@ -69,6 +69,13 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 .home header{padding:calc(28px + env(safe-area-inset-top)) 16px 4px}
 .home header h1{font:600 32px/1.1 var(--disp);letter-spacing:-.02em}
 @media (hover:hover){.home .cards button:hover{transform:translateY(-3px);box-shadow:0 2px 4px rgba(16,34,58,.06),0 14px 32px rgba(16,34,58,.14)}}
+.map{padding:12px 16px 0}
+.map h2{font:600 22px/1.2 var(--disp);letter-spacing:-.01em}
+.map figure{margin-top:12px;background:#DCE1E8;border-radius:22px;overflow:hidden;box-shadow:var(--lift)}
+.map .view{display:block;width:100%;overflow:auto;cursor:zoom-in}
+.map img{display:block;width:100%;max-width:760px;height:auto;margin:0 auto;-webkit-mask:linear-gradient(90deg,#0000,#000 3%,#000 97%,#0000);mask:linear-gradient(90deg,#0000,#000 3%,#000 97%,#0000)}
+.map .view.big{cursor:zoom-out}.map .view.big img{width:874px;max-width:none}
+.map figcaption{padding:10px 16px 12px;font-size:13px;color:#33445A;text-align:center}.map figcaption a{color:#0A4F82;font-weight:600}
 .hero{display:grid;gap:14px}.hero>*{min-width:0}
 .quick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .quick button{display:grid;gap:2px;align-content:start;text-align:left;background:var(--card);color:var(--ink);border-radius:16px;padding:10px;font-size:13px;line-height:1.3}
@@ -522,7 +529,24 @@ function Home({progress, onPick}) {
           </button>
         );
       })}</div>
+      <CertificationMap/>
     </main>
+  );
+}
+/* The ISTQB overview picture. Its labels are small on a phone, so a tap shows it at full size and it scrolls sideways */
+function CertificationMap() {
+  const [big, setBig] = useState(false), view = useRef(null);
+  useEffect(() => { const v = view.current; if (big) v.scrollLeft = (v.scrollWidth-v.clientWidth)/2; }, [big]);
+  return (
+    <section className="map">
+      <h2>All ISTQB certifications</h2>
+      <figure>
+        <button ref={view} className={big ? "view big" : "view"} aria-label={big ? "Make the picture smaller" : "Make the picture bigger"} onClick={()=>setBig(!big)}>
+          <img src={FIGURES+"istqb-certifications.webp"} width="874" height="834" alt="Map of ISTQB certifications. Foundation is in the centre. Around it are Core Advanced, Core Expert, Testing Specialist, Supporting Skills, Alliances and Add-On Certification."/>
+        </button>
+        <figcaption>Source: <a href="https://istqb.org/" target="_blank" rel="noopener noreferrer">istqb.org</a></figcaption>
+      </figure>
+    </section>
   );
 }
 
