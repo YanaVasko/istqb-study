@@ -606,10 +606,9 @@ function CertificationMap() {
 }
 
 /* ═════════════ Welcome ═════════════ */
-const EXAM_COUNT = COURSES.reduce((n,c)=>n+c.exams.filter(e=>e.minutes).length, 0);
 const FEATURES = [
   ["book", "Learn the syllabus", "Official text, short summaries and a glossary"],
-  ["clock", "Take real sample exams", `${EXAM_COUNT} official exams with a timer`],
+  ["clock", "Take real sample exams", "Official ISTQB exams with a timer"],
   ["check", "Practise each section", "Short quizzes with explanations"],
   ["target", "Fix your weak spots", "Repeat the questions you got wrong"],
 ];
@@ -618,7 +617,7 @@ function Welcome({current, onContinue, onCourses}) {
     <main className="welcome">
       <div className="intro">
         <h1>Prepare for ISTQB, all in one place</h1>
-        <p>Everything you need for {COURSES.length} ISTQB certifications. Pick a course and study at your own pace.</p>
+        <p>Everything you need for your ISTQB certification. Pick a course and study at your own pace.</p>
         <div className="go">
           {current && <Btn onClick={onContinue}>Continue {current.name}</Btn>}
           <Btn kind={current ? "secondary" : "primary"} onClick={onCourses}>Choose a course</Btn>
