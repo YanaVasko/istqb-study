@@ -73,11 +73,17 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 .home header{padding:calc(28px + env(safe-area-inset-top)) 16px 4px}
 .home header h1{font:600 32px/1.1 var(--disp);letter-spacing:-.02em}
 @media (hover:hover){.home .cards button:hover{transform:translateY(-3px);box-shadow:0 2px 4px rgba(16,34,58,.06),0 14px 32px rgba(16,34,58,.14)}}
-.map{padding:12px 16px 0}
-.map h2{font:600 22px/1.2 var(--disp);letter-spacing:-.01em}
-.map figure{margin-top:12px;background:#DCE1E8;border-radius:22px;overflow:hidden;box-shadow:var(--lift)}
+.to-welcome{display:inline-flex;align-items:center;gap:4px;min-height:44px;margin:-12px 0 4px -4px;color:var(--brand);font-size:15px;font-weight:600}
+.welcome{max-width:var(--w);margin:0 auto;padding:calc(36px + env(safe-area-inset-top)) 16px calc(40px + env(safe-area-inset-bottom))}
+.welcome-top{display:grid;gap:28px}.welcome-top>*{min-width:0}
+.welcome h1{font:600 38px/1.08 var(--disp);letter-spacing:-.02em;text-wrap:balance}
+.welcome .lead{margin-top:14px;font-size:18px;line-height:1.5;color:var(--ink2);max-width:32em}
+.welcome .go{display:grid;gap:10px;margin-top:24px;max-width:420px}
+.welcome ul{list-style:none;display:grid;gap:20px;margin-top:32px}
+.welcome li{display:flex;gap:14px}.welcome li h2{font:600 18px/1.25 var(--disp)}.welcome li p{margin-top:4px;font-size:15px;color:var(--ink2)}
+.map figure{background:#DCE1E8;border-radius:22px;overflow:hidden;box-shadow:var(--lift)}
 .map .view{display:block;width:100%;overflow:auto;cursor:zoom-in}
-.map img{display:block;width:100%;max-width:760px;height:auto;margin:0 auto;-webkit-mask:linear-gradient(90deg,#0000,#000 3%,#000 97%,#0000);mask:linear-gradient(90deg,#0000,#000 3%,#000 97%,#0000)}
+.map img{display:block;width:100%;max-width:660px;height:auto;margin:0 auto;-webkit-mask:linear-gradient(90deg,#0000,#000 3%,#000 97%,#0000);mask:linear-gradient(90deg,#0000,#000 3%,#000 97%,#0000)}
 .map .view.big{cursor:zoom-out}.map .view.big img{width:874px;max-width:none}
 .map figcaption{padding:10px 16px 12px;font-size:13px;color:#33445A;text-align:center}.map figcaption a{color:#0A4F82;font-weight:600}
 .hero{display:grid;gap:14px}.hero>*{min-width:0}
@@ -128,7 +134,10 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
   :root{--w:760px}
   .shell{max-width:1240px;--top:60px;padding-top:60px}
   .shell-main{padding-bottom:48px}
-  .home{max-width:1240px}
+  .home,.welcome{max-width:1240px}
+  .welcome{padding-top:48px}.welcome h1{font-size:54px}.welcome .lead{font-size:19px}
+  .welcome-top{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:56px;align-items:center}
+  .welcome ul{grid-template-columns:repeat(4,minmax(0,1fr));gap:28px;margin-top:44px}.welcome li{display:block}.welcome li h2{margin-top:12px}
   .home .cards{grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;padding:24px 16px}
   .home .cards button{flex-direction:column}
   .home .cover{width:100%;height:150px}.home .cover svg{width:214px;left:calc(50% - 107px)}
@@ -465,7 +474,8 @@ const Pill = ({children, color="var(--ink2)", bg="var(--card2)"}) => <span style
 /* ═════════════ App ═════════════ */
 export default function App() {
   const [st, up, course, allProgress, openCourse] = useAppState();
-  const [home, setHome] = useState(true); // the start page, where the learner chooses a course
+  const [welcome, setWelcome] = useState(true); // the front page, shown each time the app opens
+  const [home, setHome] = useState(true); // the page where the learner chooses a course
   const [tab, setTab] = useState("learn");
   const [quiz, setQuiz] = useState(null); // {title, questions, mode, seconds, setId, kind}
   const [sheet, setSheet] = useState(null);
@@ -475,15 +485,15 @@ export default function App() {
   const [about, setAbout] = useState(null); // what the learner is asking the AI about, in a sheet
   const [chatId, setChatId] = useState(null);
   const chat = useChats(course, st);
-  const enter = id => { setLearnNav(null); setTerm(null); setAbout(null); setTab("learn"); setHome(false); if (id!==course.id) { setChatId(null); setOpenSec({}); openCourse(id); } };
+  const enter = id => { setLearnNav(null); setTerm(null); setAbout(null); setTab("learn"); setWelcome(false); setHome(false); if (id!==course.id) { setChatId(null); setOpenSec({}); openCourse(id); } };
 
   useEffect(() => { const el=document.createElement("style"); el.textContent=CSS; document.head.appendChild(el); return ()=>el.remove(); }, []);
   useEffect(() => {
     const apply = () => { const dark = st.theme==="dark" || (st.theme==="system" && window.matchMedia("(prefers-color-scheme: dark)").matches); document.documentElement.dataset.theme = dark?"dark":"light"; };
     apply(); const mq = window.matchMedia("(prefers-color-scheme: dark)"); mq.addEventListener?.("change", apply); return () => mq.removeEventListener?.("change", apply);
   }, [st.theme]);
-  useEffect(() => { document.documentElement.dataset.tone = home || !st.onboarded ? "home" : course.tone; }, [home, st.onboarded, course.tone]);
-  useEffect(() => { window.scrollTo(0,0); }, [home, tab, quiz, learnNav, chatId]);
+  useEffect(() => { document.documentElement.dataset.tone = home ? "home" : course.tone; }, [home, course.tone]);
+  useEffect(() => { window.scrollTo(0,0); }, [welcome, home, tab, quiz, learnNav, chatId]);
 
   const start = q => setQuiz(q);
   const chooseMode = set => setSheet(set);
@@ -505,8 +515,8 @@ export default function App() {
   };
 
   const shared = body => <CourseContext.Provider value={course}><AIProvider value={{...chat, open:setAbout}}>{body}<AskSheet about={about} onClose={()=>setAbout(null)}/></AIProvider></CourseContext.Provider>;
-  if (!st.onboarded) return <><Backdrop/><Onboarding onDone={()=>openCourse()}/></>;
-  if (home) return <><Backdrop/><Home progress={allProgress} onPick={enter}/></>;
+  if (welcome) return <><Backdrop/><Welcome current={isStarted(allProgress[course.id]) ? course : null} onContinue={()=>enter(course.id)} onCourses={()=>setWelcome(false)}/></>;
+  if (home) return <><Backdrop/><Home progress={allProgress} onPick={enter} onWelcome={()=>setWelcome(true)}/></>;
   if (quiz) return shared(<QuizFlow key={quiz.key} quiz={quiz} notes={st.notes} setNote={setNote} onDone={onQuizDone} onClose={()=>setQuiz(null)} onRetry={()=>setQuiz({...quiz, key:Date.now(), questions:quiz.reshuffle?shuffle(quiz.questions):quiz.questions})}/>);
 
   const screens = {
@@ -540,14 +550,14 @@ export default function App() {
 
 /* ═════════════ Courses ═════════════ */
 /* The start page. Each course has its own notes, exams, glossary and progress */
-function Home({progress, onPick}) {
+const isStarted = p => !!p && (!!p.bookmark || [p.read, p.scores, p.daily].some(x=>Object.keys(x||{}).length>0));
+function Home({progress, onPick, onWelcome}) {
   return (
     <main className="home">
-      <header><h1>Choose your ISTQB course</h1><p style={{fontSize:17, lineHeight:1.45, color:"var(--ink2)", margin:"6px 0 0"}}>start your journey to becoming certified</p></header>
+      <header><button className="to-welcome" onClick={onWelcome}><Icon name="back" size={18}/>Welcome page</button><h1>Choose your ISTQB course</h1><p style={{fontSize:17, lineHeight:1.45, color:"var(--ink2)", margin:"6px 0 0"}}>start your journey to becoming certified</p></header>
       <div className="cards">{COURSES.map(c => {
         const own = {...PROGRESS, ...progress[c.id]}, topics = c.sections.flatMap(s=>s.subsections.map(x=>`${s.id}|${x.id}`));
         const read = topics.filter(k=>own.read[k]).length, best = Math.max(-1, ...c.exams.filter(e=>e.minutes).map(e=>bestPct(own, e.id) ?? -1));
-        const started = read>0 || own.bookmark || Object.keys(own.scores).length>0 || Object.keys(own.daily).length>0;
         return (
           <button key={c.id} onClick={()=>onPick(c.id)}>
             <span className="cover" data-tone={c.tone}><Art tone={c.tone}/></span>
@@ -560,12 +570,11 @@ function Home({progress, onPick}) {
               <Icon name="chev" size={20} color="var(--ink3)"/>
             </span>
             <span style={{display:"block", width:"100%", margin:"auto 0 8px", paddingTop:14}}><Bar pct={read/topics.length*100}/></span>
-            <span style={C.small}>{started ? `${read} of ${topics.length} topics read${best<0 ? "" : ` · Best exam: ${best}%`}` : "Not started yet"}</span>
+            <span style={C.small}>{isStarted(own) ? `${read} of ${topics.length} topics read${best<0 ? "" : ` · Best exam: ${best}%`}` : "Not started yet"}</span>
             </span>
           </button>
         );
       })}</div>
-      <CertificationMap/>
     </main>
   );
 }
@@ -574,42 +583,41 @@ function CertificationMap() {
   const [big, setBig] = useState(false), view = useRef(null);
   useEffect(() => { const v = view.current; if (big) v.scrollLeft = (v.scrollWidth-v.clientWidth)/2; }, [big]);
   return (
-    <section className="map">
-      <h2>All ISTQB certifications</h2>
+    <section className="map" aria-label="All ISTQB certifications">
       <figure>
         <button ref={view} className={big ? "view big" : "view"} aria-label={big ? "Make the picture smaller" : "Make the picture bigger"} onClick={()=>setBig(!big)}>
           <img src={FIGURES+"istqb-certifications.webp"} width="874" height="834" alt="Map of ISTQB certifications. Foundation is in the centre. Around it are Core Advanced, Core Expert, Testing Specialist, Supporting Skills, Alliances and Add-On Certification."/>
         </button>
-        <figcaption>Source: <a href="https://istqb.org/" target="_blank" rel="noopener noreferrer">istqb.org</a></figcaption>
+        <figcaption>All ISTQB certifications. Source: <a href="https://istqb.org/" target="_blank" rel="noopener noreferrer">istqb.org</a></figcaption>
       </figure>
     </section>
   );
 }
 
-/* ═════════════ Onboarding ═════════════ */
-function Onboarding({onDone}) {
-  const [i, setI] = useState(0);
-  const slides = [
-    {icon:"book", title:"Prepare for ISTQB, all in one place", text:"Syllabus, official sample exams, practice questions and glossary. Everything you need for your certification is here."},
-    {icon:"check", title:"Practise like the real exam", text:"Take the official ISTQB sample exams and see the answers when you finish. Between exams, practise each section with instant explanations."},
-    {icon:"ask", title:"Ask when you’re stuck", text:"Ask AI about any topic, or about a question you have just answered, and get an explanation in plain words."},
-    {icon:"target", title:"Fix your weak spots", text:"Every wrong answer is saved, so you can practise exactly the questions you missed."},
-  ];
-  const last = i===slides.length-1;
+/* ═════════════ Welcome ═════════════ */
+const EXAM_COUNT = COURSES.reduce((n,c)=>n+c.exams.filter(e=>e.minutes).length, 0);
+const FEATURES = [
+  ["book", "Learn the syllabus", "Read every section of the official syllabus, with short summaries and a glossary."],
+  ["clock", "Take real sample exams", `${EXAM_COUNT} official ISTQB sample exams with a timer, and the answers when you finish.`],
+  ["check", "Practise each section", "Short question sets with an explanation after every answer."],
+  ["target", "Fix your weak spots", "Every wrong answer is saved, so you can practise exactly what you missed."],
+];
+function Welcome({current, onContinue, onCourses}) {
   return (
-    <div style={{...C.screen, display:"flex", flexDirection:"column", padding:"calc(24px + env(safe-area-inset-top)) 24px calc(24px + env(safe-area-inset-bottom))"}}>
-      <div style={{display:"flex", justifyContent:"flex-end", minHeight:44}}>{!last && <button onClick={onDone} style={{color:"var(--brand)", fontSize:17, padding:"0 6px"}}>Skip</button>}</div>
-      <div key={i} style={{flex:1, display:"flex", flexDirection:"column", justifyContent:"center", animation:"up .35s ease"}}>
-        <div style={{width:120, height:120, borderRadius:36, background:"var(--band)", display:"flex", alignItems:"center", justifyContent:"center", marginBottom:32}}><Icon name={slides[i].icon} size={60} color="var(--band-ink)" stroke={1.8}/></div>
-        <div style={{fontSize:13, fontWeight:700, color:"var(--brand)", marginBottom:8}}>ISTQB Study</div>
-        <h1 style={{...C.h1, marginBottom:14}}>{slides[i].title}</h1>
-        <p style={{fontSize:18, color:"var(--ink2)", lineHeight:1.5}}>{slides[i].text}</p>
+    <main className="welcome">
+      <div className="welcome-top">
+        <div>
+          <h1>Prepare for ISTQB, all in one place</h1>
+          <p className="lead">Syllabus, official sample exams and practice questions for {COURSES.length} ISTQB certifications. Pick a course and study at your own pace.</p>
+          <div className="go">
+            {current && <Btn onClick={onContinue}>Continue {current.name}</Btn>}
+            <Btn kind={current ? "secondary" : "primary"} onClick={onCourses}>Choose a course</Btn>
+          </div>
+        </div>
+        <CertificationMap/>
       </div>
-      <div style={{display:"flex", justifyContent:"center", gap:8, marginBottom:20}}>
-        {slides.map((_,j)=><span key={j} style={{width:j===i?22:8, height:8, borderRadius:4, background:j===i?"var(--brand)":"var(--sep)", transition:"width .25s"}}/>)}
-      </div>
-      <Btn onClick={()=>last?onDone():setI(i+1)}>{last?"Choose a course":"Continue"}</Btn>
-    </div>
+      <ul>{FEATURES.map(([icon,title,text]) => <li key={title}><SquareIcon name={icon} tone="brand"/><div><h2>{title}</h2><p>{text}</p></div></li>)}</ul>
+    </main>
   );
 }
 
