@@ -83,7 +83,30 @@ ${V} .home header{padding-top:calc(84px + env(safe-area-inset-top))}
 }
 
 /* Every feature has its own colour */
-${[["#E0E6FF","#2743E3","#2A3277","#A9B7FF"],["#FFE1DC","#BF2F27","#55262F","#FFA097"],["#CFF5EC","#00705E","#134A4B","#5FE0C8"],["#FFE0EE","#B3246A","#54204A","#FF9CCB"],["#FFEFC2","#7A5200","#4A3D1E","#FFD768"]].map(([a,b,c,d],i)=>`${V} .inside li:nth-child(${i+1}) .tile{background:${a};color:${b}}${D} .inside li:nth-child(${i+1}) .tile{background:${c};color:${d}}`).join("")}
+${V} .inside .tile{background:var(--b);color:var(--c)}
+${[["#E0E6FF","#2743E3","#2A3277","#A9B7FF"],["#FFE1DC","#BF2F27","#55262F","#FFA097"],["#CFF5EC","#00705E","#134A4B","#5FE0C8"],["#FFE0EE","#B3246A","#54204A","#FF9CCB"],["#FFEFC2","#7A5200","#4A3D1E","#FFD768"]].map(([a,b,c,d],i)=>`${V} .inside li:nth-child(${i+1}) .tile{--b:${a};--c:${b}}${D} .inside li:nth-child(${i+1}) .tile{--b:${c};--c:${d}}`).join("")}
+${[["#2743E3","#A9B7FF"],["#E8483C","#FFA097"],["#0E9C84","#5FE0C8"],["#D63384","#FF9CCB"],["#E09B00","#FFD768"]].map(([a,b],i)=>`${V} .inside li:nth-child(${i+1}),${V} .dots i:nth-child(${i+1}){--t:${a};--on:#fff}${D} .inside li:nth-child(${i+1}),${D} .dots i:nth-child(${i+1}){--t:${b};--on:#161A3A}`).join("")}
+/* 1: each feature lights up in turn */
+@keyframes pop{0%{opacity:0;transform:translateY(26px) scale(.9)}60%{opacity:1;transform:translateY(-5px) scale(1.02)}100%{opacity:1;transform:none}}
+@keyframes lit{0%,24%,100%{transform:none;box-shadow:none;background:var(--b);color:var(--c)}5%,17%{transform:translateY(-5px) scale(1.18) rotate(-4deg);background:var(--t);color:var(--on);box-shadow:0 10px 20px -6px var(--t)}}
+@keyframes word{0%,24%,100%{color:var(--ink)}5%,17%{color:var(--t)}}
+${V} .show-1 li{animation:pop .6s calc(.7s + var(--i)*.12s) both,word 7.5s calc(1.8s + var(--i)*1.5s) infinite}
+${V} .show-1 .tile{animation:lit 7.5s calc(1.8s + var(--i)*1.5s) ease-in-out infinite}
+/* 2: a strip that keeps moving */
+@keyframes strip{to{transform:translateX(-100%)}}
+${V} .show-2{display:flex;gap:0;overflow:hidden;padding:20px 0;-webkit-mask:linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent);mask:linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent)}
+${V} .show-2 ul{flex:none;display:flex;gap:14px;padding-right:14px;animation:strip 22s linear infinite}
+${V} .show-2 li{flex-direction:row;white-space:nowrap;background:var(--bg);border-radius:20px;padding:10px 20px 10px 10px;font-size:17px;text-align:left}
+${V} .show-2:hover ul{animation-play-state:paused}
+/* 3: one feature at a time */
+@keyframes turn{0%{opacity:0;transform:translateY(26px)}4%,18%{opacity:1;transform:none}22%,100%{opacity:0;transform:translateY(-26px)}}
+@keyframes turntile{0%{transform:rotate(-35deg) scale(.5)}6%{transform:rotate(6deg) scale(1.08)}9%,100%{transform:none}}
+@keyframes dot{0%,21%{width:28px;background:var(--t)}25%,96%{width:9px;background:var(--card2)}100%{width:28px;background:var(--t)}}
+${V} .show-3{gap:12px;overflow:hidden}
+${V} .show-3 ul{display:grid;grid-template-columns:1fr}
+${V} .show-3 li{grid-area:1/1;flex-direction:row;justify-content:center;gap:16px;font-size:clamp(19px,2.2vw,26px);font-weight:700;opacity:0;animation:turn 11s calc(.6s + var(--i)*2.2s) infinite}
+${V} .show-3 .tile{background:var(--t)!important;color:var(--on)!important;animation:turntile 11s calc(.6s + var(--i)*2.2s) infinite}
+${V} .dots{display:flex;justify-content:center;gap:7px}${V} .dots i{width:9px;height:9px;border-radius:5px;background:var(--card2);animation:dot 11s calc(.6s + var(--i)*2.2s) infinite}
 `;
 
 export const Shapes = () => <div className="shapes" aria-hidden="true"><i/><i/><i/><i/></div>;

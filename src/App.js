@@ -683,6 +683,7 @@ function Home({progress, onPick, onWelcome}) {
 }
 /* ═════════════ Welcome ═════════════ */
 const FEATURES = [["book", "Syllabus and formulas"], ["clock", "Official sample exams"], ["check", "Quizzes for each section"], ["target", "Practice on your mistakes"], ["ask", "Extra help from AI"]];
+const SHOW = new URLSearchParams(window.location.search).get("list") || "0"; // preview only
 function Welcome({current, onContinue, onCourses}) {
   return (
     <main className="welcome">
@@ -694,8 +695,10 @@ function Welcome({current, onContinue, onCourses}) {
           <Btn kind={current ? "secondary" : "primary"} onClick={onCourses}>Choose a course{!current && <Icon name="chev" size={18}/>}</Btn>
         </div>
       </div><Scene/></div>
-      <div className="inside">
-        <ul>{FEATURES.map(([icon,title]) => <li key={title}><span className="tile"><Icon name={icon} size={22}/></span>{title}</li>)}</ul>
+      <div className={`inside show-${SHOW}`}>
+        <ul>{FEATURES.map(([icon,title],i) => <li key={title} style={{"--i":i}}><span className="tile"><Icon name={icon} size={22}/></span>{title}</li>)}</ul>
+        {SHOW==="2" && <ul aria-hidden="true">{FEATURES.map(([icon,title],i) => <li key={title} style={{"--i":i}}><span className="tile"><Icon name={icon} size={22}/></span>{title}</li>)}</ul>}
+        {SHOW==="3" && <div className="dots" aria-hidden="true">{FEATURES.map(([,title],i) => <i key={title} style={{"--i":i}}/>)}</div>}
       </div>
       <Legal/>
     </main>
