@@ -662,7 +662,7 @@ function Welcome({current, onContinue, onCourses}) {
     <main className="welcome">
       <div className="intro">
         <h1>{"Prepare for ISTQB, all in one place".split(" ").map((w,i) => <Fragment key={i}><span style={{animationDelay:`${i*60}ms`}}>{w}</span>{" "}</Fragment>)}</h1>
-        <p><span>Everything you need for your ISTQB certification</span><span>Pick a course and study at your own pace</span></p>
+        <p><span>Everything you need for your ISTQB certification</span><span>Make studying easier: pick a course and go at your own pace</span></p>
         <div className="go">
           {current && <Btn onClick={onContinue}>Continue {current.name}<Icon name="chev" size={18}/></Btn>}
           <Btn kind={current ? "secondary" : "primary"} onClick={onCourses}>Choose a course{!current && <Icon name="chev" size={18}/>}</Btn>
