@@ -1,6 +1,6 @@
 import { Fragment, useState, useEffect, useRef, useMemo, createContext, useContext } from "react";
 import { COURSES } from "./courses";
-import { AIProvider, useAI, useChats, topicAbout, questionAbout, aiCanRun } from "./ai";
+import { AIProvider, useAI, useChats, topicAbout, questionAbout, aiCanRun, copyText } from "./ai";
 import { useInstall } from "./install";
 import { EMPTY, display, press } from "./calc";
 
@@ -652,13 +652,12 @@ const FEATURES = [
   ["check", "Practise each section", "Short quizzes with explanations"],
   ["target", "Fix your weak spots", "Repeat the questions you got wrong"],
 ];
-/* Ask AI runs on the learner's own Claude account, which only works when the app is open in Claude. Elsewhere it is announced, not offered. */
 const AI_FEATURE = ["ask", "Get more help from AI", "Connect your Claude account and ask for a fuller explanation"];
-const AI_SOON = ["ask", "Get more help from AI", "Coming soon: ask for a fuller explanation of any topic"];
+const AI_COPY = ["ask", "Get more help from AI", "Copy a ready-made question into your own AI chat"];
 function Welcome({current, onContinue, onCourses}) {
   const [ai, setAi] = useState(aiCanRun);
   useEffect(() => { setAi(aiCanRun()); }, []);
-  const features = [...FEATURES, ai ? AI_FEATURE : AI_SOON];
+  const features = [...FEATURES, ai ? AI_FEATURE : AI_COPY];
   return (
     <main className="welcome">
       <div className="intro">
@@ -1283,12 +1282,43 @@ function AskBox({onSend, busy, onStop, placeholder, inset, autoFocus}) {
   );
 }
 const FOLLOW_UPS = ["Explain it more simply", "Give me a real example", "Ask me a question to test me"];
+const startersFor = about => about.id?.startsWith("q-") ? ["Why is this the right answer?", "Why are the other options wrong?", "What should I study for this?"] : FOLLOW_UPS;
+/* The website's way to ask: copy the question with its study notes, then paste it into any AI chat */
+function CopiedQuestion({about, text, onBack}) {
+  const ai = useAI(), prompt = useMemo(() => ai.promptFor(about, text), []); // eslint-disable-line react-hooks/exhaustive-deps
+  const [copied, setCopied] = useState(null);
+  const copy = () => copyText(prompt).then(setCopied);
+  useEffect(() => { copy(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  return (<>
+    <div className="said">{text}</div>
+    <div aria-live="polite" style={{margin:"18px 0"}}>
+      {copied===false ? <>
+        <p style={{marginBottom:10}}>Your browser didn’t allow copying. Select all the text below and copy it yourself.</p>
+        <textarea readOnly value={prompt} aria-label="Question to copy" onFocus={e=>e.target.select()} style={{width:"100%", height:140, padding:12, borderRadius:14, border:"1px solid var(--sep)", background:"var(--card)", fontSize:14}}/>
+      </> : <p style={{fontWeight:650}}>{copied ? "Your question is copied" : "Copying your question"}</p>}
+      <p style={{marginTop:6, color:"var(--ink2)"}}>Open your AI chat, paste the text and send it. It includes the study notes and your scores in this course, so the answer fits what you are learning.</p>
+    </div>
+    <a href="https://claude.ai/new" target="_blank" rel="noopener noreferrer" className="press" style={{display:"flex", alignItems:"center", justifyContent:"center", minHeight:50, borderRadius:26, background:"var(--btn)", color:"var(--btn-ink)", fontSize:16, fontWeight:600, textDecoration:"none"}}>Open Claude</a>
+    <p style={{...C.small, textAlign:"center", margin:"10px 0"}}>You need your own account. Any other AI chat works too.</p>
+    <Btn kind="secondary" style={{marginBottom:10}} onClick={copy}>Copy again</Btn>
+    <Btn kind="plain" style={{marginBottom:10}} onClick={onBack}>Ask something else</Btn>
+  </>);
+}
+function CopyChat({about}) {
+  const [text, setText] = useState(null);
+  if (text) return <CopiedQuestion about={about} text={text} onBack={()=>setText(null)}/>;
+  return (<>
+    <div className="chips" style={{margin:"0 0 18px"}}>{startersFor(about).map(t => <button key={t} className="press" onClick={()=>setText(t)}>{t}</button>)}</div>
+    <AskBox inset onSend={setText} placeholder="Ask your question"/>
+    <p style={{...C.small, textAlign:"center", margin:"8px 0 12px"}}>We copy your question for your own AI chat. AI can be wrong. Check key points in the syllabus.</p>
+  </>);
+}
 function Chat({about}) {
   const ai = useAI(), chat = ai.chats[about.id], mine = ai.busy?.id===about.id, end = useRef(null);
   const messages = chat?.messages || [], n = messages.length;
   useEffect(() => { if (n) end.current?.scrollIntoView({block:"end"}); }, [n, mine]);
   const send = t => ai.ask(chat || about, t);
-  const starters = about.id.startsWith("q-") ? ["Why is this the right answer?", "Why are the other options wrong?", "What should I study for this?"] : FOLLOW_UPS;
+  const starters = startersFor(about);
   return (<>
     <div aria-live="polite" aria-busy={mine}>
       {messages.map((m,i) => m.role==="user" ? <div key={i} className="said">{m.text}</div> : (
@@ -1309,7 +1339,7 @@ function AskSheet({about, onClose}) {
     {about && <>
       <p style={{marginTop:6, background:"var(--card)", borderRadius:16, padding:"12px 16px", fontSize:15, color:"var(--ink2)"}}>{about.title}</p>
       <div style={{height:16}}/>
-      <Chat about={about}/>
+      {aiCanRun() ? <Chat about={about}/> : <CopyChat about={about}/>}
       <Btn kind="plain" onClick={onClose}>Close</Btn>
     </>}
   </Sheet>;
@@ -1317,14 +1347,15 @@ function AskSheet({about, onClose}) {
 function Ask({st, chatId, setChatId}) {
   const course = useCourse(), ai = useAI();
   const [clear, setClear] = useState(false);
+  const [copying, setCopying] = useState(null), inClaude = aiCanRun();
   const chat = ai.chats[chatId];
-  if (chat) return (
+  if (chat && inClaude) return (
     <div className="read ask-page">
       <NavBar title={chat.title} onBack={()=>setChatId(null)} backLabel="Ask AI" right={<button aria-label="Delete this chat" onClick={()=>{ setChatId(null); ai.remove([chat.id]); }} style={{width:44, height:44, display:"flex", alignItems:"center", justifyContent:"center"}}><Icon name="trash" size={20} color="var(--ink2)"/></button>}/>
       <div style={{...C.pad, paddingTop:8}}><Chat about={chat}/></div>
     </div>
   );
-  const start = t => { const id = `c-${Date.now()}`; ai.ask({id}, t); setChatId(id); };
+  const start = t => { if (!inClaude) { setCopying(t); return; } const id = `c-${Date.now()}`; ai.ask({id}, t); setChatId(id); };
   const recent = Object.values(ai.chats).filter(c=>c.courseId===course.id).sort((a,b)=>b.at-a.at);
   const weak = course.sections.map(s=>({s, p:lastPct(st,`sec-${s.id}`)})).filter(x=>x.p!==undefined && x.p<80).sort((a,b)=>a.p-b.p)[0]?.s;
   const ideas = ["What should I study next?", weak && `Help me with ${weak.id} ${weak.title}`, ...(course.askIdeas||[])].filter(Boolean);
@@ -1336,7 +1367,7 @@ function Ask({st, chatId, setChatId}) {
       <div style={C.pad}>
         <div style={C.label}>Try asking</div>
         <div className="chips">{ideas.map(t => <button key={t} className="press" disabled={!!ai.busy} onClick={()=>start(t)}>{t}</button>)}</div>
-        {recent.length>0 && <>
+        {inClaude && recent.length>0 && <>
           <div style={{display:"flex", alignItems:"baseline", justifyContent:"space-between", gap:12}}>
             <h2 style={C.label}>Your questions</h2>
             <button onClick={()=>setClear(true)} style={{color:"var(--bad)", fontSize:15, fontWeight:600, minHeight:44, padding:"0 4px"}}>Delete all</button>
@@ -1348,7 +1379,12 @@ function Ask({st, chatId, setChatId}) {
             </div>))}</Group>
           <Confirm open={clear} title="Delete all your questions?" text="This deletes every question and answer saved for this course. It can't be undone." ok="Delete" danger onCancel={()=>setClear(false)} onOk={()=>{ ai.remove(recent.map(c=>c.id)); setClear(false); }}/>
         </>}
-        <p style={{...C.small, marginTop:20}}>Claude answers from this app’s study notes and can see your scores here. Answers use your own Claude plan, and AI can be wrong, so check key points in the syllabus.</p>
+        <p style={{...C.small, marginTop:20}}>{inClaude
+          ? "Claude answers from this app’s study notes and can see your scores here. Answers use your own Claude plan, and AI can be wrong, so check key points in the syllabus."
+          : "Type a question and the app copies it together with the right study notes. Paste it into your own AI chat, such as Claude, to get the answer. AI can be wrong, so check key points in the syllabus."}</p>
+        <Sheet open={!!copying} onClose={()=>setCopying(null)} title="Ask AI">
+          {copying && <CopiedQuestion about={{}} text={copying} onBack={()=>setCopying(null)}/>}
+        </Sheet>
       </div>
     </div>
   );

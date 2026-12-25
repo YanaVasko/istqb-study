@@ -1,4 +1,5 @@
-/* Ask AI: questions go to Claude through the artifact page's `sample` capability. */
+/* Ask AI. Inside Claude, questions go through the artifact page's `sample` capability.
+   On the website, the learner copies a ready-made question into their own AI chat, so it costs the site nothing. */
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 
 const KEY = "istqb_chats_v1", MAX_CHATS = 30, MAX_MESSAGES = 40;
@@ -57,7 +58,7 @@ const ERRORS = {
   rate_limited: "You've reached the Claude usage limit for now. Try again a little later.",
 };
 export const aiCanRun = () => typeof window.claude?.use === "function";
-const UNAVAILABLE = "AI answers aren't available in this view. Open the app in Claude while signed in, then ask again.";
+const UNAVAILABLE = "AI answers aren't available right now. Reload the app, then ask again.";
 
 /* Lives in App, so an answer keeps arriving while the learner moves around. */
 export function useChats(course, st) {
@@ -99,7 +100,8 @@ export function useChats(course, st) {
     if (ids.includes(busy?.id)) stopRef.current?.abort();
     save(Object.fromEntries(Object.entries(chatsRef.current).filter(([id]) => !ids.includes(id))));
   };
-  return {chats, busy, ask, remove, stop: () => stopRef.current?.abort()};
+  const promptFor = (about, text) => buildMessages({course, st, chat: {...about, messages: [{role: "user", text}]}})[0].content;
+  return {chats, busy, ask, remove, promptFor, stop: () => stopRef.current?.abort()};
 }
 
 /* Chats of all courses share one store, so ids carry the course. The first course keeps its old ids. */
@@ -109,3 +111,13 @@ export const questionAbout = q => ({
   context: ["Exam practice question, already answered by the learner:", q.scenario, q.q, ...q.opts.map((o, i) => `${"ABCDE"[i]}) ${o}`), `Correct: ${q.ans.map(i => "ABCDE"[i]).join(", ")}`, q.official && `Official ISTQB rationale: ${q.official}`, q.exp && `Study note: ${q.exp}`,
     /\[\[img:/.test(q.q) && "The question includes a figure you cannot see. Say so if the answer depends on it."].filter(Boolean).join("\n"),
 });
+
+/* Older browsers and pages without clipboard permission fall back to a hidden field */
+export async function copyText(text) {
+  try { await navigator.clipboard.writeText(text); return true; } catch { /* try the old way */ }
+  const f = document.createElement("textarea");
+  f.value = text; f.readOnly = true; f.style.cssText = "position:fixed;opacity:0";
+  document.body.append(f); f.select();
+  let ok = false; try { ok = document.execCommand("copy"); } catch { /* not allowed */ }
+  f.remove(); return ok;
+}

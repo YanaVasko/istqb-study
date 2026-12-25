@@ -61,9 +61,10 @@ Each course keeps its own progress, scores and notes. More courses will be added
 - Recommended study time per chapter
 - Cognitive levels (K-levels) and sources
 
-### AI help (coming soon on the website)
+### AI help
 
-Ask for a fuller explanation of a topic or question. This currently works only in the version of the app that runs inside Claude. On the website, the Ask AI buttons are visible but don't give answers yet.
+- Ask about any topic or question. The app adds the right study notes and copies everything, ready to paste into your own AI chat, such as Claude
+- In the version of the app that runs inside Claude, answers appear directly in the app
 
 ### Install it like an app
 
