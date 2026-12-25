@@ -1,6 +1,6 @@
 import { Fragment, useState, useEffect, useRef, useMemo, createContext, useContext } from "react";
 import { COURSES } from "./courses";
-import { AIProvider, useAI, useChats, topicAbout, questionAbout, aiCanRun } from "./ai";
+import { AIProvider, useAI, useChats, topicAbout, questionAbout, useAISource } from "./ai";
 import { useInstall } from "./install";
 import { EMPTY, display, press } from "./calc";
 
@@ -652,13 +652,13 @@ const FEATURES = [
   ["check", "Practise each section", "Short quizzes with explanations"],
   ["target", "Fix your weak spots", "Repeat the questions you got wrong"],
 ];
-/* Ask AI runs on the learner's own Claude account, which only works when the app is open in Claude. Elsewhere it is announced, not offered. */
-const AI_FEATURE = ["ask", "Get more help from AI", "Connect your Claude account and ask for a fuller explanation"];
-const AI_SOON = ["ask", "Get more help from AI", "Coming soon: ask for a fuller explanation of any topic"];
+const AI_TEXT = {
+  claude: "Connect your Claude account and ask for a fuller explanation",
+  site: "Ask for a fuller explanation of any topic or question",
+  off: "Coming soon: ask for a fuller explanation of any topic",
+};
 function Welcome({current, onContinue, onCourses}) {
-  const [ai, setAi] = useState(aiCanRun);
-  useEffect(() => { setAi(aiCanRun()); }, []);
-  const features = [...FEATURES, ai ? AI_FEATURE : AI_SOON];
+  const features = [...FEATURES, ["ask", "Get more help from AI", AI_TEXT[useAISource() || "off"]]];
   return (
     <main className="welcome">
       <div className="intro">
@@ -1315,7 +1315,7 @@ function AskSheet({about, onClose}) {
   </Sheet>;
 }
 function Ask({st, chatId, setChatId}) {
-  const course = useCourse(), ai = useAI();
+  const course = useCourse(), ai = useAI(), source = useAISource();
   const [clear, setClear] = useState(false);
   const chat = ai.chats[chatId];
   if (chat) return (
@@ -1348,7 +1348,7 @@ function Ask({st, chatId, setChatId}) {
             </div>))}</Group>
           <Confirm open={clear} title="Delete all your questions?" text="This deletes every question and answer saved for this course. It can't be undone." ok="Delete" danger onCancel={()=>setClear(false)} onOk={()=>{ ai.remove(recent.map(c=>c.id)); setClear(false); }}/>
         </>}
-        <p style={{...C.small, marginTop:20}}>Claude answers from this app’s study notes and can see your scores here. Answers use your own Claude plan, and AI can be wrong, so check key points in the syllabus.</p>
+        <p style={{...C.small, marginTop:20}}>Claude, an AI by Anthropic, answers from this app’s study notes. {source==="claude" ? "It can see your scores here, and answers use your own Claude plan." : "Your question and your scores in this course are sent to it, so don’t include personal details."} AI can be wrong, so check key points in the syllabus.</p>
       </div>
     </div>
   );

@@ -61,9 +61,13 @@ Each course keeps its own progress, scores and notes. More courses will be added
 - Recommended study time per chapter
 - Cognitive levels (K-levels) and sources
 
-### AI help (coming soon on the website)
+### AI help
 
-Ask for a fuller explanation of a topic or question. This currently works only in the version of the app that runs inside Claude. On the website, the Ask AI buttons are visible but don't give answers yet.
+- Ask for a fuller explanation of any topic or question, and ask follow-up questions
+- Answers come from Claude, an AI by Anthropic, and are based on the study notes in the app
+- Each visitor can ask up to 20 questions a day
+
+On the website, AI help works once the site owner has added a Claude API key (see below). In the version that runs inside Claude, it uses the learner's own Claude account.
 
 ### Install it like an app
 
@@ -73,6 +77,8 @@ Ask for a fuller explanation of a topic or question. This currently works only i
 ## Your data
 
 Progress, scores and notes are saved only in your browser. They don't move to other devices, and clearing your browser data deletes them. You can also reset a course in the More tab.
+
+When you ask the AI a question, the question, the study notes it needs and your scores in that course are sent to Anthropic to write the answer.
 
 ## Run it on your computer
 
@@ -89,15 +95,28 @@ The app opens at [http://localhost:3000](http://localhost:3000). To create a pro
 
 The website is hosted on Vercel, which publishes every change to the `main` branch.
 
+### Switch on AI help
+
+Add these settings to the Vercel project under **Settings > Environment Variables**, then deploy again. Never put the key in the code.
+
+| Name | Value |
+|---|---|
+| `ANTHROPIC_API_KEY` | A key from the [Claude Console](https://platform.claude.com) |
+| `AI_MODEL` | Optional: the Claude model to use, for example `claude-sonnet-5-6` |
+
+`npm start` doesn't run the server function. To try AI help on your computer, use `npx vercel dev`.
+
 ## Project structure
 
 ```
 public/               Icons, page template and syllabus figures
 docs/                 Pictures used in this README
 scripts/offline.js    Prepares the offline copy after each build
+api/ask.mjs           Server function that sends questions to Claude
 src/
   App.js              Screens, styles and saved progress
   ai.js               AI help
+  tutor.mjs           Instructions for the AI tutor
   calc.js             Calculator
   install.js          Installing the app and offline use
   fonts/              Plus Jakarta Sans, with its license

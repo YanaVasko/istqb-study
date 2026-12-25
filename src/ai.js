@@ -1,5 +1,7 @@
-/* Ask AI: questions go to Claude through the artifact page's `sample` capability. */
+/* Ask AI. Inside Claude, questions go through the artifact page's `sample` capability and use the learner's own plan.
+   On the website they go to the server function in api/ask.mjs. */
 import { createContext, useContext, useEffect, useRef, useState } from "react";
+import { tutorRules } from "./tutor.mjs";
 
 const KEY = "istqb_chats_v1", MAX_CHATS = 30, MAX_MESSAGES = 40;
 const AIContext = createContext(null);
@@ -32,32 +34,73 @@ function progressText(course, st) {
   return [...lines, ...exams, `Saved mistakes by section: ${wrong.join("; ") || "none"}`].join("\n");
 }
 
-function buildMessages({course, st, chat}) {
+function buildQuestion({course, st, chat}) {
   let history = chat.messages.filter(m => m.text && !m.error).slice(-9);
   while (history.length && history[0].role !== "user") history = history.slice(1);
   const asked = history.filter(m => m.role === "user").map(m => m.text).slice(-2).join(" ");
   const sections = chat.sec ? course.sections.filter(s => s.id === chat.sec) : findSections(course, asked);
-  const intro = [
-    `You are a patient tutor inside a study app for the ISTQB exam ${course.name} (${course.code}). Help the learner understand and pass.`,
-    "Answer the question first, in plain words, usually in under 180 words. Add one short practical example when it helps.",
-    "Base answers on the study notes below. If they don't cover something, say so and mark what comes from general knowledge. Never invent syllabus quotes, section numbers or exam rules.",
-    "If the question isn't about testing, the exam or studying, say briefly that you can only help with those.",
-    "Reply in the language of the learner's latest question, keeping official ISTQB terms in English.",
-    "Format: short paragraphs, **bold** for key terms, lines starting with \"- \" for lists. No headings, tables, links or code blocks.",
+  const notes = [
     `Sections in this course:\n${course.sections.map(s => `${s.id} ${s.title}`).join("\n")}`,
     `Learner's progress (use only when they ask what to study or how they are doing):\n${progressText(course, st)}`,
     sections.length ? `Study notes:\n${sections.map(s => clip(sectionText(s), 14000)).join("\n\n")}` : "",
     chat.context ? `The learner is asking about this:\n${clip(chat.context, 9000)}` : "",
   ].filter(Boolean).join("\n\n");
-  return history.map((m, i) => ({role: m.role, content: i ? m.text : `${intro}\n\n---\nLearner's question:\n${m.text}`}));
+  return {course: `${course.name} (${course.code})`, notes, messages: history.map(m => ({role: m.role, content: m.text}))};
+}
+
+async function askInClaude(sample, q, signal, onText) {
+  const messages = q.messages.map((m, i) => i ? m : {...m, content: `${tutorRules(q.course)}\n\n${q.notes}\n\n---\nLearner's question:\n${m.content}`});
+  const r = await sample(messages, {cache: false, signal, onText: t => onText(t.text)});
+  return {text: r.text, cut: !!r.truncated};
+}
+
+const API = "/api/ask", failed = code => Object.assign(new Error(code), {code});
+async function askOnSite(q, signal, onText) {
+  // Two questions in a row happen after a failed answer; the server expects question and answer in turn
+  const messages = q.messages.filter((m, i, all) => m.role !== all[i + 1]?.role).map(m => m.role === "user" ? {...m, content: m.content.slice(0, 2000)} : m);
+  const r = await fetch(API, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({...q, messages}), signal});
+  if (!r.ok) throw failed((await r.json().catch(() => ({}))).error || (r.status === 429 ? "too_fast" : "failed"));
+  const reader = r.body.getReader(), dec = new TextDecoder();
+  let text = "", rest = "", end = null;
+  for (;;) {
+    const {done, value} = await reader.read();
+    const lines = (rest + dec.decode(value, {stream: !done})).split("\n");
+    rest = lines.pop();
+    for (const line of lines) {
+      const x = JSON.parse(line);
+      if (x.t) { text += x.t; onText(text); }
+      else if (x.error) throw failed(x.error);
+      else end = x;
+    }
+    if (done) break;
+  }
+  if (!text) throw failed("failed");
+  return {text, cut: !end || !!end.cut};
 }
 
 const ERRORS = {
   not_granted: "The app needs your permission to use Claude. Ask again and choose Allow.",
   rate_limited: "You've reached the Claude usage limit for now. Try again a little later.",
+  not_ready: "AI help isn't switched on yet. Please come back soon.",
+  daily_limit: "You've asked as many questions as you can today. Come back tomorrow.",
+  too_fast: "That was a lot of questions in a short time. Wait a few minutes, then ask again.",
+  busy: "AI help is very busy right now. Try again a little later.",
+  declined: "AI can't answer this question. Try asking it another way.",
 };
 export const aiCanRun = () => typeof window.claude?.use === "function";
-const UNAVAILABLE = "AI answers aren't available in this view. Open the app in Claude while signed in, then ask again.";
+
+/* Where answers come from: "claude", "site", or null while AI help is switched off */
+let siteReady = null;
+const checkSite = () => siteReady ??= fetch(API).then(r => r.json()).then(x => x.ready === true).catch(() => { siteReady = null; return false; });
+export function useAISource() {
+  const [source, setSource] = useState(aiCanRun() ? "claude" : null);
+  useEffect(() => {
+    if (aiCanRun()) { setSource("claude"); return; }
+    let live = true; checkSite().then(ok => live && ok && setSource("site"));
+    return () => { live = false; };
+  }, []);
+  return source;
+}
 
 /* Lives in App, so an answer keeps arriving while the learner moves around. */
 export function useChats(course, st) {
@@ -82,12 +125,9 @@ export function useChats(course, st) {
     let partial = "";
     try {
       const sample = await window.claude?.use?.("sample");
-      if (ctrl.signal.aborted) throw Object.assign(new Error(), {code: "aborted"});
-      if (!sample) setLast(id, {text: UNAVAILABLE, error: true});
-      else {
-        const r = await sample(buildMessages({course, st, chat}), {cache: false, signal: ctrl.signal, onText: t => { partial = t.text; setLast(id, {text: t.text}); }});
-        setLast(id, {text: r.text, cut: !!r.truncated});
-      }
+      if (ctrl.signal.aborted) throw failed("aborted");
+      const q = buildQuestion({course, st, chat}), show = t => { partial = t; setLast(id, {text: t}); };
+      setLast(id, sample ? await askInClaude(sample, q, ctrl.signal, show) : await askOnSite(q, ctrl.signal, show));
     } catch (e) {
       const got = e?.text || partial;
       if (ctrl.signal.aborted) setLast(id, got ? {text: got, cut: true} : {text: "Stopped.", error: true});
