@@ -135,6 +135,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 .said{margin:18px 0 12px auto;width:fit-content;max-width:85%;background:var(--brand-soft);border-radius:20px 20px 6px 20px;padding:11px 16px;white-space:pre-wrap;overflow-wrap:anywhere}
 .answer{font-size:16px;line-height:1.6;overflow-wrap:anywhere}
 .dots{display:flex;gap:6px;padding:10px 0}.dots i{width:9px;height:9px;border-radius:5px;background:var(--band);animation:dot 1.1s infinite}.dots i:nth-child(2){animation-delay:.15s}.dots i:nth-child(3){animation-delay:.3s}
+.hello{position:fixed;z-index:30;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;align-items:center;gap:9px;width:max-content;max-width:calc(100% - 32px);padding:13px 20px;border-radius:24px;background:var(--ink);color:var(--card);font-weight:600;animation:rise .35s ease both}
 @keyframes dot{50%{opacity:.25}}
 .ask-page{--ask-bottom:calc(63px + env(safe-area-inset-bottom))}
 /* Tools for exams: a calculator that floats over the question, and a note under the question text */
@@ -530,7 +531,7 @@ function SignInForm({account, onDone}) {
     setBusy(true); setError("");
     try {
       if (mode==="reset") { await account.resetPassword(email.trim()); setSent(true); }
-      else { await account[mode==="up" ? "signUp" : "signIn"](email.trim(), password); onDone(); }
+      else { await account[mode==="up" ? "signUp" : "signIn"](email.trim(), password); onDone(mode==="up"); }
     } catch (x) { setError(messageFor(x)); }
     setBusy(false);
   };
@@ -562,7 +563,7 @@ function SignedIn({account, onClose}) {
     try { await account.deleteAccount(password); onClose(); } catch (x) { setError(messageFor(x)); }
     setBusy(false);
   };
-  const state = {saving:"Saving your progress", saved:"Your progress is saved in your account", failed:"Not saved yet. We’ll try again when you’re online"}[account.status];
+  const state = {saving:"Saving your progress", saved:"Up to date on all your devices", failed:"Not saved yet. We’ll try again when you’re online"}[account.status];
   if (deleting) return (
     <form onSubmit={remove}>
       <p style={{marginBottom:16}}>This deletes your account and the progress saved in it. It can’t be undone. The progress on this device stays here.</p>
@@ -582,12 +583,14 @@ function SignedIn({account, onClose}) {
     <Confirm open={ask==="force"} title="Your progress isn’t saved" text="We couldn’t reach your account. If you sign out now, you lose the latest changes on this device." ok="Sign out" danger onCancel={()=>setAsk(null)} onOk={()=>{ setAsk(null); leave(true); }}/>
   </>);
 }
-function AccountSheet({open, account, onClose}) {
+function AccountSheet({open, account, onClose, onEnter}) {
+  const [form, setForm] = useState(!account.user); // keep showing the form until signing in is complete
+  useEffect(() => { if (!open) setForm(!account.user); }, [open, account.user]);
   if (!hasAccounts) return null;
-  return <Sheet open={open} onClose={onClose} title={account.user ? "Your account" : "Sign in"}>
-    {account.user ? <SignedIn account={account} onClose={onClose}/>
+  return <Sheet open={open} onClose={onClose} title={account.user && !form ? "Your account" : "Sign in"}>
+    {account.user && !form ? <SignedIn account={account} onClose={onClose}/>
       : account.waiting && account.status!=="failed" ? <p role="status" style={{textAlign:"center", padding:"20px 0"}}>Signing you in</p>
-      : <SignInForm account={account} onDone={()=>{}}/>}
+      : <SignInForm account={account} onDone={onEnter}/>}
   </Sheet>;
 }
 
@@ -595,6 +598,7 @@ function AccountSheet({open, account, onClose}) {
 export default function App() {
   const [st, up, course, allProgress, openCourse, account] = useAppState();
   const [accountOpen, setAccountOpen] = useState(false);
+  const [hello, setHello] = useState(""); // a short greeting after signing in
   const [welcome, setWelcome] = useState(true); // the front page, shown each time the app opens
   const [home, setHome] = useState(true); // the page where the learner chooses a course
   const [tab, setTab] = useState("learn");
@@ -619,6 +623,9 @@ export default function App() {
   useEffect(() => { document.documentElement.dataset.tone = home ? "home" : course.tone; }, [home, course.tone]);
   useEffect(() => { window.scrollTo(0,0); }, [welcome, home, tab, quiz, learnNav, chatId]);
 
+  useEffect(() => { if (!hello) return; const t = setTimeout(()=>setHello(""), 6000); return () => clearTimeout(t); }, [hello]);
+  const afterSignIn = isNew => { setAccountOpen(false); setHome(true); setWelcome(true); setHello(isNew ? "Welcome! Your account is ready" : "Welcome back! You’re signed in"); };
+
   const start = q => setQuiz(q);
   const chooseMode = set => setSheet(set);
   const setNote = (id, text) => up(p => { const {[id]:_, ...rest} = p.notes; return {notes:text ? {...rest, [id]:text} : rest}; });
@@ -638,12 +645,12 @@ export default function App() {
     });
   };
 
-  const accountSheet = <AccountSheet open={accountOpen} account={account} onClose={()=>setAccountOpen(false)}/>;
+  const accountSheet = <AccountSheet open={accountOpen} account={account} onClose={()=>setAccountOpen(false)} onEnter={afterSignIn}/>;
   const shared = body => <CourseContext.Provider value={course}><AIProvider value={{...chat, open:setAbout}}>{body}<AskSheet about={about} onClose={()=>setAbout(null)}/>{accountSheet}</AIProvider></CourseContext.Provider>;
   const corner = <><div className="corner">
     {hasAccounts && <button className="press" onClick={()=>setAccountOpen(true)}><Icon name="user" size={18}/>{account.user || account.waiting ? "Account" : "Sign in"}</button>}
     <ThemeSwitch theme={st.theme} setTheme={theme=>up(()=>({theme}))}/>
-  </div>{accountSheet}</>;
+  </div>{accountSheet}<div role="status">{hello && <p className="hello"><Icon name="check" size={18}/>{hello}</p>}</div></>;
   if (welcome) return <><Backdrop/><Travellers/>{corner}<Welcome current={isStarted(allProgress[course.id]) ? course : null} onContinue={()=>enter(course.id)} onCourses={()=>setWelcome(false)}/></>;
   if (home) return <><Backdrop/><Travellers/>{corner}<Home progress={allProgress} onPick={enter} onWelcome={()=>setWelcome(true)}/></>;
   if (quiz) return shared(<QuizFlow key={quiz.key} quiz={quiz} notes={st.notes} setNote={setNote} onDone={onQuizDone} onClose={()=>setQuiz(null)} onRetry={()=>setQuiz({...quiz, key:Date.now(), questions:quiz.reshuffle?shuffle(quiz.questions):quiz.questions})}/>);
