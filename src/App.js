@@ -1,6 +1,7 @@
 import { Fragment, useState, useEffect, useRef, useMemo, createContext, useContext } from "react";
 import { COURSES } from "./courses";
 import { AIProvider, useAI, useChats, topicAbout, questionAbout, aiCanRun } from "./ai";
+import { useInstall } from "./install";
 import { EMPTY, display, press } from "./calc";
 
 const FIGURES = "./figures/";
@@ -1356,7 +1357,8 @@ function Ask({st, chatId, setChatId}) {
 /* ═════════════ More ═════════════ */
 function More({st, up}) {
   const course = useCourse();
-  const [reset, setReset] = useState(false);
+  const [reset, setReset] = useState(false), [showSteps, setShowSteps] = useState(false);
+  const install = useInstall();
   const facts = course.facts, longest = Math.max(...Object.values(course.studyMinutes));
   return (
     <div>
@@ -1370,6 +1372,7 @@ function More({st, up}) {
             <div style={{fontSize:16, marginBottom:10}}>Appearance</div>
             <Segmented value={shownTheme(st.theme)} onChange={v=>up(()=>({theme:v}))} options={[["light","Light"],["dark","Dark"]]}/>
           </div>
+          {install && <div style={{borderTop:"1px solid var(--sep)"}}><Row title="Install the app" sub="Open it from your home screen or desktop and study offline" onClick={install.ask || (()=>setShowSteps(true))} last/></div>}
         </Group>
 
         <div style={C.label}>About the exam</div>
@@ -1402,6 +1405,10 @@ function More({st, up}) {
         </div>
         </div>
       </div>
+      <Sheet open={showSteps && !!install?.steps} onClose={()=>setShowSteps(false)} title="Install the app">
+        <ol style={{margin:"8px 0 20px", paddingLeft:24, fontSize:16, lineHeight:1.9}}>{install?.steps?.map(t => <li key={t}>{t}</li>)}</ol>
+        <Btn onClick={()=>setShowSteps(false)}>Done</Btn>
+      </Sheet>
       <Confirm open={reset} title={`Reset ${course.name}?`} text="This deletes your scores, mistakes, notes and reading progress in this course only. It can't be undone." ok="Reset" danger onCancel={()=>setReset(false)}
         onOk={()=>{ up(()=>({...PROGRESS})); setReset(false); }}/>
     </div>
