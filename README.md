@@ -4,7 +4,7 @@ A free web app that makes studying for ISTQB® software testing certifications e
 
 **Open the app: [istqb-certification-tool.vercel.app](https://istqb-certification-tool.vercel.app)**
 
-No account is needed. It works on computers and phones, in light and dark mode.
+You can use everything without an account. It works on computers and phones, in light and dark mode.
 
 ![Welcome page of ISTQB Study](docs/welcome.jpg)
 
@@ -66,6 +66,13 @@ Each course keeps its own progress, scores and notes. More courses will be added
 - Ask about any topic or question. The app adds the right study notes and copies everything, ready to paste into your own AI chat, such as Claude
 - In the version of the app that runs inside Claude, answers appear directly in the app
 
+### Accounts (optional)
+
+- Create an account with an email and password to use the same progress on all your devices
+- What you did before signing in is added to the account
+- Work done offline or on two devices at once is joined
+- Sign out, reset the password or delete the account at any time
+
 ### Install it like an app
 
 - Add the website to the home screen of a phone or to a computer, and open it like any other app: go to **More** and choose **Install the app**
@@ -73,7 +80,7 @@ Each course keeps its own progress, scores and notes. More courses will be added
 
 ## Your data
 
-Progress, scores and notes are saved only in your browser. They don't move to other devices, and clearing your browser data deletes them. You can also reset a course in the More tab.
+Without an account, progress, scores and notes are saved only in your browser. They don't move to other devices, and clearing your browser data deletes them. With an account, they are also saved in Firebase, a database by Google, where only you can read them. The [privacy page](public/privacy.html) has the details. You can also reset a course in the More tab.
 
 ## Run it on your computer
 
@@ -90,17 +97,31 @@ The app opens at [http://localhost:3000](http://localhost:3000). To create a pro
 
 The website is hosted on Vercel, which publishes every change to the `main` branch.
 
+### Switch on accounts
+
+Accounts use the free plan of [Firebase](https://firebase.google.com). Until it is set up, the app hides everything about signing in.
+
+1. Create a Firebase project, and turn on **Email/Password** in Authentication.
+2. Create a Firestore database (Standard edition) and publish the rules in `firestore.rules`.
+3. Register a web app in the project settings and copy its configuration into `src/firebaseConfig.js`. These values are public by design. The rules protect the data.
+4. Write your contact address in `public/privacy.html`.
+
 ## Project structure
 
 ```
 public/               Icons, page template and syllabus figures
 docs/                 Pictures used in this README
 scripts/offline.js    Prepares the offline copy after each build
+firestore.rules       Who can read and change saved progress
 src/
   App.js              Screens, styles and saved progress
   ai.js               AI help
   calc.js             Calculator
   install.js          Installing the app and offline use
+  account.js          Signing in and syncing progress
+  sync.mjs            Joins the progress of two devices
+  cloud.js            Contact with Firebase
+  firebaseConfig.js   Which Firebase project to use
   fonts/              Plus Jakarta Sans, with its license
   courses/
     index.js          List of courses

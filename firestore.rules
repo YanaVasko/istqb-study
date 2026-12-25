@@ -1,0 +1,16 @@
+rules_version = '2';
+// Each person can read and change only their own progress. Everything else is closed.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{uid}/courses/{course} {
+      allow read, delete: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && course.matches('[a-z0-9-]{1,40}')
+        && request.resource.data.keys().hasOnly(['rev', 'data', 'at'])
+        && request.resource.data.rev is int
+        && request.resource.data.rev == (resource == null ? 0 : resource.data.rev) + 1
+        && request.resource.data.data is string && request.resource.data.data.size() < 400000
+        && request.resource.data.at == request.time;
+    }
+  }
+}

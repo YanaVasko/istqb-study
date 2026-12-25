@@ -2,6 +2,7 @@ import { Fragment, useState, useEffect, useRef, useMemo, createContext, useConte
 import { COURSES } from "./courses";
 import { AIProvider, useAI, useChats, topicAbout, questionAbout, aiCanRun, copyText } from "./ai";
 import { useInstall } from "./install";
+import { useAccount, hasAccounts, messageFor } from "./account";
 import { EMPTY, display, press } from "./calc";
 
 const FIGURES = "./figures/";
@@ -89,7 +90,8 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 .home header{padding:calc(28px + env(safe-area-inset-top)) 16px 4px}
 .home header h1{font:700 32px/1.1 var(--disp);letter-spacing:-.02em}
 @media (hover:hover){.home .cards button:hover{transform:translateY(-3px);box-shadow:0 2px 4px rgba(16,34,58,.06),0 14px 32px rgba(16,34,58,.14)}}
-.theme-switch{position:absolute;z-index:5;top:calc(14px + env(safe-area-inset-top));right:16px;display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:0 16px;border-radius:22px;background:var(--card);color:var(--ink);box-shadow:var(--lift);font-size:14px;font-weight:600}
+.corner{position:absolute;z-index:5;top:calc(14px + env(safe-area-inset-top));right:16px;display:flex;gap:8px}
+.corner button{display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:0 16px;border-radius:22px;background:var(--card);color:var(--ink);box-shadow:var(--lift);font-size:14px;font-weight:600}
 .to-welcome{display:inline-flex;align-items:center;gap:4px;min-height:44px;margin:-12px 0 4px -4px;color:var(--brand);font-size:15px;font-weight:600}
 .welcome{max-width:860px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column;justify-content:center;gap:32px;padding:calc(76px + env(safe-area-inset-top)) 16px calc(28px + env(safe-area-inset-bottom))}
 .intro{text-align:center}
@@ -108,6 +110,9 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 .map a{color:var(--brand);font-weight:600}
 .zoom{position:fixed;inset:0;z-index:60;overflow:auto;background:var(--bg);display:grid;padding:16px;animation:fade .2s}
 .zoom img{display:block;width:max(700px,min(94vw,92vh));max-width:none;height:auto;margin:auto;cursor:zoom-out}
+.field{display:block;margin-bottom:14px}.field span{display:block;font-size:14px;font-weight:600;margin-bottom:6px}.field input{width:100%;min-height:50px;padding:0 14px;border-radius:14px;border:1.5px solid var(--ink3);background:var(--card);font-size:16px}.field small{display:block;margin-top:5px;font-size:13px;color:var(--ink2)}
+.textlink{display:block;margin:6px auto 0;min-height:44px;padding:0 12px;color:var(--brand);font-weight:600;font-size:15px}
+.sheet p a{color:var(--brand)}
 .zoom button{position:fixed;top:calc(12px + env(safe-area-inset-top));right:12px;width:44px;height:44px;border-radius:22px;background:var(--btn);color:var(--btn-ink);display:flex;align-items:center;justify-content:center}
 @media (max-width:419px){.intro h1{font-size:33px}.intro .go button{width:100%!important}}
 @media (min-width:600px){.inside{grid-template-columns:minmax(0,1fr) 250px;gap:28px;padding:26px 28px;align-items:center}.map>button{width:250px}}
@@ -207,7 +212,7 @@ const Icon = ({name, size=24, color="currentColor", stroke=2}) => {
     flag:"M5 21V4m0 0h11l-2 4 2 4H5", flame:"M12 22c4 0 7-3 7-7 0-4-3-6-4-9-1 2-2 3-4 3 0-2-1-4-2-6-2 3-4 6-4 10 0 5 3 9 7 9z",
     clock:"M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 7v5l3 2",
     bookmark:"M6 3h12v18l-6-4-6 4z", grid:"M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z",
-    search:"M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.3-4.3", retry:"M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5",
+    user:"M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5", search:"M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.3-4.3", retry:"M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5",
     target:"M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10zM12 13a1 1 0 1 0 0-2 1 1 0 0 0 0 2z",
     ask:"M20.5 12a8 8 0 0 1-8 8H4l1.8-3A8 8 0 1 1 20.5 12zM9 12h.01M12.5 12h.01M16 12h.01", send:"M12 19V5M6 11l6-6 6 6", stop:"M8 8h8v8H8z", trash:"M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13",
     calc:"M6 2h12a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1zM8.5 6h7v3h-7zM8.5 13h.01M12 13h.01M15.5 13h.01M8.5 17.5h.01M12 17.5h.01M15.5 17.5h.01", sun:"M12 16.5a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9zM12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4", moon:"M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11z", note:"M4 20h4L19 9l-4-4L4 16zM13 7l4 4",
@@ -309,7 +314,7 @@ function useAppState(){
     return next;
   });
   const open = id => setRoot(r => ({...r, onboarded:true, courseId:id||r.courseId}));
-  return [view(root), up, course, root.progress, open];
+  return [view(root), up, course, root.progress, open, useAccount(root, setRoot)];
 }
 
 /* ═════════════ Quiz helpers ═════════════ */
@@ -506,12 +511,90 @@ const shownTheme = theme => theme!=="system" ? theme : window.matchMedia("(prefe
 /* The start pages have no More tab, so they carry their own switch for the same setting */
 function ThemeSwitch({theme, setTheme}) {
   const next = shownTheme(theme)==="dark" ? "light" : "dark";
-  return <button className="theme-switch press" aria-label={`Change to the ${next} style`} onClick={()=>setTheme(next)}><Icon name={next==="dark" ? "moon" : "sun"} size={18}/>{next==="dark" ? "Dark" : "Light"}</button>;
+  return <button className="press" aria-label={`Change to the ${next} style`} onClick={()=>setTheme(next)}><Icon name={next==="dark" ? "moon" : "sun"} size={18}/>{next==="dark" ? "Dark" : "Light"}</button>;
+}
+
+/* ═════════════ Account ═════════════ */
+const PRIVACY = `${process.env.PUBLIC_URL}/privacy.html`;
+function Field({label, hint, ...rest}) {
+  return <label className="field"><span>{label}</span><input {...rest}/>{hint && <small>{hint}</small>}</label>;
+}
+function SignInForm({account, onDone}) {
+  const [mode, setMode] = useState("in"); // in, up or reset
+  const [email, setEmail] = useState(""), [password, setPassword] = useState("");
+  const [busy, setBusy] = useState(false), [error, setError] = useState(""), [sent, setSent] = useState(false);
+  const change = m => { setMode(m); setError(""); setSent(false); };
+  const submit = async e => {
+    e.preventDefault(); if (busy) return;
+    if (mode==="up" && password.length<8) { setError("Use at least 8 characters for the password."); return; }
+    setBusy(true); setError("");
+    try {
+      if (mode==="reset") { await account.resetPassword(email.trim()); setSent(true); }
+      else { await account[mode==="up" ? "signUp" : "signIn"](email.trim(), password); onDone(); }
+    } catch (x) { setError(messageFor(x)); }
+    setBusy(false);
+  };
+  return (
+    <form onSubmit={submit}>
+      {mode!=="reset" && <div style={{margin:"4px 0 18px"}}><Segmented value={mode} onChange={change} options={[["in","Sign in"],["up","Create account"]]}/></div>}
+      <p style={{color:"var(--ink2)", marginBottom:16}}>{mode==="reset" ? "Enter your email and we’ll send you a link to choose a new password." : mode==="up" ? "Save your progress and use it on all your devices. What you have done here so far is added to your account." : "Get your progress on this device."}</p>
+      <Field label="Email" type="email" name="email" autoComplete="email" required value={email} onChange={e=>setEmail(e.target.value)}/>
+      {mode!=="reset" && <Field label="Password" type="password" name="password" autoComplete={mode==="up" ? "new-password" : "current-password"} required hint={mode==="up" ? "At least 8 characters" : undefined} value={password} onChange={e=>setPassword(e.target.value)}/>}
+      {error && <p role="alert" style={{color:"var(--bad)", marginBottom:14}}>{error}</p>}
+      {sent && <p role="status" style={{color:"var(--ok)", marginBottom:14}}>If there is an account with this email, the link is on its way. Check your spam folder too.</p>}
+      <Btn type="submit" disabled={busy}>{busy ? "One moment" : mode==="reset" ? "Send the link" : mode==="up" ? "Create account" : "Sign in"}</Btn>
+      {mode==="in" && <button type="button" onClick={()=>change("reset")} className="textlink">Forgot your password?</button>}
+      {mode==="reset" && <button type="button" onClick={()=>change("in")} className="textlink">Back to sign in</button>}
+      {mode==="up" && <p style={{...C.small, textAlign:"center", marginTop:12}}>By creating an account you accept that we store your email and progress as described on the <a href={PRIVACY} target="_blank" rel="noopener noreferrer">privacy page</a>.</p>}
+    </form>
+  );
+}
+function SignedIn({account, onClose}) {
+  const [ask, setAsk] = useState(null); // force: sign out although saving failed
+  const [deleting, setDeleting] = useState(false), [password, setPassword] = useState(""), [error, setError] = useState(""), [busy, setBusy] = useState(false);
+  const leave = async force => {
+    setBusy(true);
+    try { if (await account.signOut(force)) onClose(); else setAsk("force"); } catch (x) { setError(messageFor(x)); }
+    setBusy(false);
+  };
+  const remove = async e => {
+    e.preventDefault(); setBusy(true); setError("");
+    try { await account.deleteAccount(password); onClose(); } catch (x) { setError(messageFor(x)); }
+    setBusy(false);
+  };
+  const state = {saving:"Saving your progress", saved:"Your progress is saved in your account", failed:"Not saved yet. We’ll try again when you’re online"}[account.status];
+  if (deleting) return (
+    <form onSubmit={remove}>
+      <p style={{marginBottom:16}}>This deletes your account and the progress saved in it. It can’t be undone. The progress on this device stays here.</p>
+      <Field label="Enter your password to confirm" type="password" name="password" autoComplete="current-password" required value={password} onChange={e=>setPassword(e.target.value)}/>
+      {error && <p role="alert" style={{color:"var(--bad)", marginBottom:14}}>{error}</p>}
+      <Btn type="submit" kind="danger" disabled={busy} style={{marginBottom:10}}>{busy ? "One moment" : "Delete my account"}</Btn>
+      <Btn type="button" kind="plain" onClick={()=>{ setDeleting(false); setError(""); }}>Keep my account</Btn>
+    </form>);
+  return (<>
+    <Group style={{margin:"8px 0 16px"}}><Row title={<span style={{overflowWrap:"anywhere"}}>{account.user.email}</span>} sub={<span role="status">{state}</span>} last/></Group>
+    {error && <p role="alert" style={{color:"var(--bad)", marginBottom:14}}>{error}</p>}
+    {account.status==="failed" && <Btn kind="secondary" style={{marginBottom:10}} onClick={account.sync}>Try again</Btn>}
+    <Btn kind="secondary" style={{marginBottom:10}} disabled={busy} onClick={()=>setAsk("leave")}>Sign out</Btn>
+    <Btn kind="plain" onClick={()=>setDeleting(true)}><span style={{color:"var(--bad)"}}>Delete account</span></Btn>
+    <p style={{...C.small, textAlign:"center", marginTop:12}}><a href={PRIVACY} target="_blank" rel="noopener noreferrer">Privacy</a></p>
+    <Confirm open={ask==="leave"} title="Sign out?" text="Your progress stays in your account and is removed from this device." ok="Sign out" onCancel={()=>setAsk(null)} onOk={()=>{ setAsk(null); leave(false); }}/>
+    <Confirm open={ask==="force"} title="Your progress isn’t saved" text="We couldn’t reach your account. If you sign out now, you lose the latest changes on this device." ok="Sign out" danger onCancel={()=>setAsk(null)} onOk={()=>{ setAsk(null); leave(true); }}/>
+  </>);
+}
+function AccountSheet({open, account, onClose}) {
+  if (!hasAccounts) return null;
+  return <Sheet open={open} onClose={onClose} title={account.user ? "Your account" : "Sign in"}>
+    {account.user ? <SignedIn account={account} onClose={onClose}/>
+      : account.waiting && account.status!=="failed" ? <p role="status" style={{textAlign:"center", padding:"20px 0"}}>Signing you in</p>
+      : <SignInForm account={account} onDone={()=>{}}/>}
+  </Sheet>;
 }
 
 /* ═════════════ App ═════════════ */
 export default function App() {
-  const [st, up, course, allProgress, openCourse] = useAppState();
+  const [st, up, course, allProgress, openCourse, account] = useAppState();
+  const [accountOpen, setAccountOpen] = useState(false);
   const [welcome, setWelcome] = useState(true); // the front page, shown each time the app opens
   const [home, setHome] = useState(true); // the page where the learner chooses a course
   const [tab, setTab] = useState("learn");
@@ -555,10 +638,14 @@ export default function App() {
     });
   };
 
-  const shared = body => <CourseContext.Provider value={course}><AIProvider value={{...chat, open:setAbout}}>{body}<AskSheet about={about} onClose={()=>setAbout(null)}/></AIProvider></CourseContext.Provider>;
-  const themeSwitch = <ThemeSwitch theme={st.theme} setTheme={theme=>up(()=>({theme}))}/>;
-  if (welcome) return <><Backdrop/><Travellers/>{themeSwitch}<Welcome current={isStarted(allProgress[course.id]) ? course : null} onContinue={()=>enter(course.id)} onCourses={()=>setWelcome(false)}/></>;
-  if (home) return <><Backdrop/><Travellers/>{themeSwitch}<Home progress={allProgress} onPick={enter} onWelcome={()=>setWelcome(true)}/></>;
+  const accountSheet = <AccountSheet open={accountOpen} account={account} onClose={()=>setAccountOpen(false)}/>;
+  const shared = body => <CourseContext.Provider value={course}><AIProvider value={{...chat, open:setAbout}}>{body}<AskSheet about={about} onClose={()=>setAbout(null)}/>{accountSheet}</AIProvider></CourseContext.Provider>;
+  const corner = <><div className="corner">
+    {hasAccounts && <button className="press" onClick={()=>setAccountOpen(true)}><Icon name="user" size={18}/>{account.user || account.waiting ? "Account" : "Sign in"}</button>}
+    <ThemeSwitch theme={st.theme} setTheme={theme=>up(()=>({theme}))}/>
+  </div>{accountSheet}</>;
+  if (welcome) return <><Backdrop/><Travellers/>{corner}<Welcome current={isStarted(allProgress[course.id]) ? course : null} onContinue={()=>enter(course.id)} onCourses={()=>setWelcome(false)}/></>;
+  if (home) return <><Backdrop/><Travellers/>{corner}<Home progress={allProgress} onPick={enter} onWelcome={()=>setWelcome(true)}/></>;
   if (quiz) return shared(<QuizFlow key={quiz.key} quiz={quiz} notes={st.notes} setNote={setNote} onDone={onQuizDone} onClose={()=>setQuiz(null)} onRetry={()=>setQuiz({...quiz, key:Date.now(), questions:quiz.reshuffle?shuffle(quiz.questions):quiz.questions})}/>);
 
   const screens = {
@@ -568,7 +655,7 @@ export default function App() {
     ask:<Ask st={st} chatId={chatId} setChatId={setChatId}/>,
     glossary:words==="formulas" && course.formulas ? <Formulas view={words} setView={setWords} jump={formula} openSection={id=>{ const s=course.sections.find(x=>x.id===id); setLearnNav({ch:s.ch, sec:s.id}); setTab("learn"); }} onBack={()=>{ setLearnNav({...formula.from, sub:undefined}); setTab("learn"); }}/>
       : <Glossary key={term?.term} view={words} setView={setWords} jump={term} onBack={()=>{ setLearnNav({...term.from, sub:undefined, keywords:true}); setTerm(null); setTab("learn"); }}/>,
-    more:<More st={st} up={up}/>,
+    more:<More st={st} up={up} account={account} openAccount={()=>setAccountOpen(true)}/>,
   };
   const tabs = [["learn","Learn","book"],["practice","Practice","check"],["ask","Ask AI","ask"],["glossary",course.formulas?"Reference":"Glossary","abc"],["more","More","more"]];
   return shared(
@@ -1391,7 +1478,7 @@ function Ask({st, chatId, setChatId}) {
 }
 
 /* ═════════════ More ═════════════ */
-function More({st, up}) {
+function More({st, up, account, openAccount}) {
   const course = useCourse();
   const [reset, setReset] = useState(false), [showSteps, setShowSteps] = useState(false);
   const install = useInstall();
@@ -1404,6 +1491,7 @@ function More({st, up}) {
         <div>
         <div style={C.label}>Settings</div>
         <Group>
+          {hasAccounts && <Row title={account.user ? "Your account" : "Sign in or create an account"} sub={account.user ? account.user.email : "Save your progress and use it on all your devices"} onClick={openAccount}/>}
           <div style={{padding:"12px 16px"}}>
             <div style={{fontSize:16, marginBottom:10}}>Appearance</div>
             <Segmented value={shownTheme(st.theme)} onChange={v=>up(()=>({theme:v}))} options={[["light","Light"],["dark","Dark"]]}/>
@@ -1445,7 +1533,7 @@ function More({st, up}) {
         <ol style={{margin:"8px 0 20px", paddingLeft:24, fontSize:16, lineHeight:1.9}}>{install?.steps?.map(t => <li key={t}>{t}</li>)}</ol>
         <Btn onClick={()=>setShowSteps(false)}>Done</Btn>
       </Sheet>
-      <Confirm open={reset} title={`Reset ${course.name}?`} text="This deletes your scores, mistakes, notes and reading progress in this course only. It can't be undone." ok="Reset" danger onCancel={()=>setReset(false)}
+      <Confirm open={reset} title={`Reset ${course.name}?`} text={`This deletes your scores, mistakes, notes and reading progress in this course only${account.user ? ", on all your devices" : ""}. It can't be undone.`} ok="Reset" danger onCancel={()=>setReset(false)}
         onOk={()=>{ up(()=>({...PROGRESS})); setReset(false); }}/>
     </div>
   );
