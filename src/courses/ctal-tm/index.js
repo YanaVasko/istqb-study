@@ -1,5 +1,6 @@
 import { SYLLABUS_SECTIONS } from "./syllabus";
 import { GLOSSARY } from "./glossary";
+import { FORMULAS } from "./formulas";
 import { SAMPLE_A, SAMPLE_A_ADDITIONAL, SAMPLE_B } from "./official";
 import { NOTES } from "./notes";
 import { SECTIONS_1 } from "./sectionQuestions1";
@@ -18,6 +19,7 @@ const course = {
   examName: "Test Manager Exam Prep",
   syllabus: SYLLABUS_SECTIONS,
   glossary: GLOSSARY,
+  formulas: FORMULAS,
   sectionQuestions: [...SECTIONS_1, ...SECTIONS_2],
   notes: NOTES,
   /* passPoints comes from the official exam rules. A set without it gets no pass or fail verdict. */

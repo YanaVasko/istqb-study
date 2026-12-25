@@ -1,5 +1,6 @@
 import { SYLLABUS_SECTIONS } from "./syllabus";
 import { GLOSSARY } from "./glossary";
+import { FORMULAS } from "./formulas";
 import { SAMPLE_A, EXTRA_A } from "./official";
 import { NOTES } from "./notes";
 import { SECTION_QUESTIONS } from "./sectionQuestions";
@@ -16,6 +17,7 @@ const course = {
   examName: "Test Analyst Exam Prep",
   syllabus: SYLLABUS_SECTIONS,
   glossary: GLOSSARY,
+  formulas: FORMULAS,
   sectionQuestions: SECTION_QUESTIONS,
   notes: NOTES,
   points: { K2: 1, K3: 2, K4: 3 },

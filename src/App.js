@@ -71,6 +71,15 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 @media (max-width:359px){.band h1{font-size:22px}}
 @media (max-width:899px){.band>.band-art{opacity:.1}}
 @media (max-width:429px){.tabbar button{min-width:0;font-size:11.5px}.tabbar button i{padding:3px 11px}}
+.formula{background:var(--card);border-radius:20px;padding:18px;margin-bottom:12px;scroll-margin-top:calc(var(--top,0px) + 12px)}
+.formula h3{font:700 18px/1.25 var(--disp)}
+.formula .rule{display:grid;gap:12px;background:var(--brand-soft);border-radius:14px;padding:14px 16px;margin:12px 0;font-size:16px;font-weight:600;line-height:1.35}
+.formula .rule>div{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}
+.formula .frac{display:inline-flex;flex-direction:column;text-align:center;min-width:0}.formula .frac span{padding:3px 6px}.formula .frac span+span{border-top:2px solid currentColor}
+.formula dl{margin:0 0 12px;display:grid;gap:4px;font-size:15px}.formula dl div{display:flex;gap:8px}.formula dt{font-weight:700;flex:none;max-width:45%}.formula dd{margin:0;color:var(--ink2)}
+.formula h4{font-size:14px;font-weight:700;color:var(--brand);margin-bottom:4px}
+.formula .example{font-size:15px;line-height:1.5}.formula .example ol{list-style:none;margin:8px 0;padding:0 0 0 12px;border-left:3px solid var(--sep);font-variant-numeric:tabular-nums}.formula .example li{padding:2px 0}
+.formula .tip{font-size:14px;line-height:1.45;color:var(--ink2);margin-top:10px}
 .home{max-width:var(--w);margin:0 auto;min-height:100vh;padding-bottom:calc(32px + env(safe-area-inset-bottom))}
 .home .cards{display:grid;gap:12px;padding:16px}
 .home .cards button{animation:rise .6s cubic-bezier(.2,.8,.2,1) backwards;display:flex;text-align:left;background:var(--card);border-radius:22px;overflow:hidden;box-shadow:var(--lift);transition:transform .18s ease,box-shadow .18s ease}
@@ -512,8 +521,11 @@ export default function App() {
   const [term, setTerm] = useState(null); // a keyword opened in the glossary, and the section it came from
   const [about, setAbout] = useState(null); // what the learner is asking the AI about, in a sheet
   const [chatId, setChatId] = useState(null);
+  const [words, setWords] = useState("terms"); // what the Glossary tab shows: terms or formulas
+  const [formula, setFormula] = useState(null); // the section whose formulas were asked for, and where the learner came from
+  const openFormulas = from => { setTerm(null); setFormula(from ? {sec:from.sec, from} : null); setWords("formulas"); setTab("glossary"); };
   const chat = useChats(course, st);
-  const enter = id => { setLearnNav(null); setTerm(null); setAbout(null); setTab("learn"); setWelcome(false); setHome(false); if (id!==course.id) { setChatId(null); setOpenSec({}); openCourse(id); } };
+  const enter = id => { setLearnNav(null); setTerm(null); setFormula(null); setWords("terms"); setAbout(null); setTab("learn"); setWelcome(false); setHome(false); if (id!==course.id) { setChatId(null); setOpenSec({}); openCourse(id); } };
 
   useEffect(() => { const el=document.createElement("style"); el.textContent=CSS; document.head.appendChild(el); return ()=>el.remove(); }, []);
   useEffect(() => {
@@ -550,13 +562,14 @@ export default function App() {
 
   const screens = {
     learn:<Learn st={st} up={up} nav={learnNav} setNav={setLearnNav} start={start} goPractice={()=>setTab("practice")}
-      openTerm={term=>{ setTerm({term, from:learnNav}); setTab("glossary"); }}/>,
+      openTerm={term=>{ setTerm({term, from:learnNav}); setWords("terms"); setTab("glossary"); }} openFormulas={openFormulas}/>,
     practice:<Practice st={st} start={start} chooseMode={chooseMode} openSec={openSec} setOpenSec={setOpenSec}/>,
     ask:<Ask st={st} chatId={chatId} setChatId={setChatId}/>,
-    glossary:<Glossary key={term?.term} jump={term} onBack={()=>{ setLearnNav({...term.from, sub:undefined, keywords:true}); setTerm(null); setTab("learn"); }}/>,
+    glossary:words==="formulas" && course.formulas ? <Formulas view={words} setView={setWords} jump={formula} openSection={id=>{ const s=course.sections.find(x=>x.id===id); setLearnNav({ch:s.ch, sec:s.id}); setTab("learn"); }} onBack={()=>{ setLearnNav({...formula.from, sub:undefined}); setTab("learn"); }}/>
+      : <Glossary key={term?.term} view={words} setView={setWords} jump={term} onBack={()=>{ setLearnNav({...term.from, sub:undefined, keywords:true}); setTerm(null); setTab("learn"); }}/>,
     more:<More st={st} up={up}/>,
   };
-  const tabs = [["learn","Learn","book"],["practice","Practice","check"],["ask","Ask AI","ask"],["glossary","Glossary","abc"],["more","More","more"]];
+  const tabs = [["learn","Learn","book"],["practice","Practice","check"],["ask","Ask AI","ask"],["glossary",course.formulas?"Reference":"Glossary","abc"],["more","More","more"]];
   return shared(
     <div className="shell">
       <Backdrop/>
@@ -566,7 +579,7 @@ export default function App() {
           <span className="app-name">ISTQB Study</span>
           <button onClick={()=>setHome(true)}><i><Icon name="grid" size={22}/></i>Courses</button>
           {tabs.map(([id,label,icon]) => (
-            <button key={id} onClick={()=>{ if (id==="learn" && tab==="learn") setLearnNav(null); if (id==="ask" && tab==="ask") setChatId(null); setTerm(null); setTab(id); }} aria-current={tab===id?"page":undefined}>
+            <button key={id} onClick={()=>{ if (id==="learn" && tab==="learn") setLearnNav(null); if (id==="ask" && tab==="ask") setChatId(null); setTerm(null); setFormula(null); setTab(id); }} aria-current={tab===id?"page":undefined}>
               <i><Icon name={icon} size={22}/></i>{label}
             </button>
           ))}
@@ -633,7 +646,7 @@ function CertificationMap() {
 
 /* ═════════════ Welcome ═════════════ */
 const FEATURES = [
-  ["book", "Learn the syllabus", "Official text, short summaries and a glossary"],
+  ["book", "Learn the syllabus", "Official text, summaries, formulas and a glossary"],
   ["clock", "Take real sample exams", "Official ISTQB exams with a timer"],
   ["check", "Practise each section", "Short quizzes with explanations"],
   ["target", "Fix your weak spots", "Repeat the questions you got wrong"],
@@ -718,7 +731,7 @@ function LearnHero({st, setNav, start, goPractice}) {
     </div></header>
   );
 }
-function Learn({st, up, nav, setNav, start, goPractice, openTerm}) {
+function Learn({st, up, nav, setNav, start, goPractice, openTerm, openFormulas}) {
   const course = useCourse();
   const ai = useAI();
   const [view, setView] = useState("full");
@@ -732,7 +745,7 @@ function Learn({st, up, nav, setNav, start, goPractice, openTerm}) {
     const items = view==="full" ? sec.subsections.map(s=>({key:`${sec.id}|${s.id}`, title:`${s.id.replace(" Intro","")} ${s.title}`, body:s.content, readable:true}))
                                 : sec.loAnswers.map(l=>({key:`lo|${l.id}`, title:l.q, tag:l.id, body:l.a}));
     const readN = sec.subsections.filter(s=>st.read[`${sec.id}|${s.id}`]).length;
-    const mini = course.sectionQuiz[sec.id];
+    const mini = course.sectionQuiz[sec.id], formulas = (course.formulas||[]).flatMap(g=>g.items).filter(f=>f.sec===sec.id).length;
     return (
       <div className="read">
         <NavBar title={`${sec.id} ${sec.title}`} onBack={()=>setNav(null)} backLabel="Learn"/>
@@ -751,6 +764,7 @@ function Learn({st, up, nav, setNav, start, goPractice, openTerm}) {
               </div>);})}
           </Group>
           {mini.length>0 && <Btn kind="secondary" style={{marginTop:12}} onClick={()=>start(sectionQuiz(course, sec))}>Section questions · {mini.length}</Btn>}
+          {formulas>0 && <Btn kind="secondary" style={{marginTop:10}} onClick={()=>openFormulas(nav)}>Formulas for this section · {formulas}</Btn>}
 
           <div style={{margin:"22px 0 12px"}}><Segmented value={view} onChange={setView} options={[["full","Topics"],["lo","Summary"]]}/></div>
           {items.map(it => {
@@ -792,6 +806,7 @@ function Learn({st, up, nav, setNav, start, goPractice, openTerm}) {
     <div>
       <LearnHero st={st} setNav={setNav} start={start} goPractice={goPractice}/>
       <div style={C.pad}>
+        {course.formulas && <Group style={{marginTop:14}}><Row last onClick={()=>openFormulas()} left={<SquareIcon name="calc" tone="brand"/>} title="Formulas with examples" sub={`${course.formulas.flatMap(g=>g.items).length} formulas for the calculation questions`}/></Group>}
         <div className="grid3">
         {course.syllabus.map(ch => {
           const [c, cs] = CH_COLORS[ch.ch];
@@ -1176,8 +1191,41 @@ function Results({quiz, r, onReview, onClose, onRetry}) {
   );
 }
 
+/* ═════════════ Formulas ═════════════ */
+const ReferenceSwitch = ({view, setView}) => useCourse().formulas ? <div style={{padding:"12px 0 4px"}}><Segmented value={view} onChange={setView} options={[["terms","Glossary"],["formulas","Formulas"]]}/></div> : null;
+function Formulas({view, setView, jump, onBack, openSection}) {
+  const course = useCourse(), target = useRef(null);
+  const first = jump && course.formulas.flatMap(g=>g.items).find(f=>f.sec===jump.sec)?.id;
+  useEffect(() => { if (first) setTimeout(()=>target.current?.scrollIntoView({block:"start"}), 60); }, [first]);
+  const seen = id => { const e = course.exams.find(e=>e.questions.some(q=>q.id===id)); return `${e.name}, question ${e.questions.findIndex(q=>q.id===id)+1}`; };
+  return (
+    <div className="read">
+      <LargeTitle title="Formulas"/>
+      <div style={C.pad}>
+        <ReferenceSwitch view={view} setView={setView}/>
+        {jump && <button onClick={onBack} style={{display:"flex", alignItems:"center", minHeight:44, color:"var(--brand)", fontSize:16, fontWeight:600}}><Icon name="back" size={20}/>Back to section {jump.sec}</button>}
+        <p style={{...C.small, margin:"10px 4px 0"}}>The examples are written for this app, not by ISTQB.</p>
+        {course.formulas.map(g => <section key={g.group}>
+          <h2 style={C.label}>{g.group}</h2>
+          {g.note && <p style={{...C.small, margin:"-2px 4px 10px"}}>{g.note}</p>}
+          {g.items.map(x => (
+            <article key={x.id} className="formula" ref={x.id===first?target:undefined}>
+              <h3>{x.name}</h3>
+              <div className="rule">{x.f.map(f => <div key={f.name}><span>{f.name} =</span>{f.line ? <span>{f.line}</span> : <span className="frac"><span>{f.top}</span><span>{f.bottom}</span></span>}{f.after && <span>{f.after}</span>}</div>)}</div>
+              {x.vars && <dl>{x.vars.map(([a,b]) => <div key={a}><dt>{a}</dt><dd>{b}</dd></div>)}</dl>}
+              <div className="example"><h4>Example</h4><p>{x.given}</p><ol>{x.steps.map(t => <li key={t}>{t}</li>)}</ol><p><b>{x.result}</b></p></div>
+              {x.tip && <p className="tip"><b>Good to know:</b> {x.tip}</p>}
+              {x.q && <p className="tip"><b>Used in the official exams:</b> {x.q.map(seen).join("; ")}</p>}
+              <button onClick={()=>openSection(x.sec)} style={{color:"var(--brand)", fontSize:15, fontWeight:600, minHeight:44, marginBottom:-10}}>Read section {x.sec}</button>
+            </article>))}
+        </section>)}
+      </div>
+    </div>
+  );
+}
+
 /* ═════════════ Glossary ═════════════ */
-function Glossary({jump, onBack}) {
+function Glossary({view, setView, jump, onBack}) {
   const terms = useCourse().glossary;
   const [q, setQ] = useState("");
   const [open, setOpen] = useState(()=>jump ? {[jump.term[0].toUpperCase()]:true} : {});
@@ -1189,6 +1237,7 @@ function Glossary({jump, onBack}) {
   return (
     <div className="read">
       <LargeTitle title="Glossary"/>
+      <div style={C.pad}><ReferenceSwitch view={view} setView={setView}/></div>
       <div style={{...C.pad, position:"sticky", top:"var(--top, 0px)", zIndex:10, background:"var(--bg)", paddingTop:8, paddingBottom:8}}>
         {jump && <button onClick={onBack} style={{display:"flex", alignItems:"center", minHeight:44, color:"var(--brand)", fontSize:16, fontWeight:600}}><Icon name="back" size={20}/>Back to {jump.from.sec} keywords</button>}
         <label style={{display:"flex", alignItems:"center", gap:8, background:"var(--card2)", borderRadius:12, padding:"0 12px", minHeight:44}}>

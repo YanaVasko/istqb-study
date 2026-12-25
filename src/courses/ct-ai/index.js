@@ -1,5 +1,6 @@
 import { SYLLABUS_SECTIONS } from "./syllabus";
 import { GLOSSARY } from "./glossary";
+import { FORMULAS } from "./formulas";
 import { SAMPLE_A, EXTRA_A } from "./official";
 import { NOTES } from "./notes";
 import { SECTION_QUESTIONS } from "./sectionQuestions";
@@ -17,6 +18,7 @@ const course = {
   syllabus: SYLLABUS_SECTIONS,
   specialKeywords: "AI-specific keywords",
   glossary: GLOSSARY,
+  formulas: FORMULAS,
   sectionQuestions: SECTION_QUESTIONS,
   notes: NOTES,
   points: { K1: 1, K2: 1, K3: 2 },
