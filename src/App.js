@@ -49,7 +49,6 @@ html{background:var(--bg)}
 :root[data-theme=dark] .travel circle{fill:#4FB3E8}
 @keyframes travel{0%{offset-distance:0%;opacity:0}8%{opacity:1}42%{opacity:1}50%,100%{offset-distance:100%;opacity:0}}
 @keyframes rise{from{opacity:0;transform:translateY(26px)}}
-@keyframes wheel{from{opacity:0;transform:rotate(-120deg) scale(.6)}}
 body{font-family:var(--font);color:var(--ink);font-size:16px;line-height:1.45;-webkit-font-smoothing:antialiased}
 button,input,textarea{font-family:inherit;font-size:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none}
@@ -101,22 +100,15 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 .intro p{margin:12px auto 0;max-width:30em;font-size:17px;line-height:1.5;color:var(--ink2);text-wrap:balance;animation:rise .7s .4s cubic-bezier(.2,.8,.2,1) both}
 .intro .go{animation:rise .7s .5s cubic-bezier(.2,.8,.2,1) both;display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:22px}.intro .go button{display:inline-flex;align-items:center;justify-content:center;gap:8px;width:auto!important;min-width:200px;padding:0 26px}
 .intro .go svg{transition:transform .2s ease}
-@media (hover:hover){.intro .go button:hover svg{transform:translateX(5px)}.map>button:hover img{transform:rotate(6deg) scale(1.04)}}
+@media (hover:hover){.intro .go button:hover svg{transform:translateX(5px)}}
 .inside{animation:rise .8s .6s cubic-bezier(.2,.8,.2,1) both;display:grid;gap:22px;background:var(--card);border-radius:24px;box-shadow:var(--lift);padding:22px 20px}
 .inside ul{list-style:none;display:grid;gap:18px;align-content:center}
 .inside .tile{flex:none;width:42px;height:42px;border-radius:13px;display:flex;align-items:center;justify-content:center;background:var(--brand-soft);color:var(--brand)}
 .inside li{display:flex;gap:14px;align-items:center;font:700 17px/1.25 var(--disp)}
-.map{text-align:center;font-size:13px;color:var(--ink2)}
-.map>button{display:block;width:210px;margin:0 auto 8px;cursor:zoom-in;border-radius:20px}.map img{display:block;width:100%;height:auto;transition:transform .5s cubic-bezier(.2,.8,.2,1)}.map>button{animation:wheel 1.3s .7s cubic-bezier(.2,.8,.2,1) both}
-.map a{color:var(--brand);font-weight:600}
-.zoom{position:fixed;inset:0;z-index:60;overflow:auto;background:var(--bg);display:grid;padding:16px;animation:fade .2s}
-.zoom img{display:block;width:max(700px,min(94vw,92vh));max-width:none;height:auto;margin:auto;cursor:zoom-out}
 .field{display:block;margin-bottom:14px}.field span{display:block;font-size:14px;font-weight:600;margin-bottom:6px}.field input{width:100%;min-height:50px;padding:0 14px;border-radius:14px;border:1.5px solid var(--ink3);background:var(--card);font-size:16px}.field small{display:block;margin-top:5px;font-size:13px;color:var(--ink2)}
 .textlink{display:block;margin:6px auto 0;min-height:44px;padding:0 12px;color:var(--brand);font-weight:600;font-size:15px}
 .sheet p a{color:var(--brand)}
-.zoom button{position:fixed;top:calc(12px + env(safe-area-inset-top));right:12px;width:44px;height:44px;border-radius:22px;background:var(--btn);color:var(--btn-ink);display:flex;align-items:center;justify-content:center}
 @media (max-width:419px){.intro h1{font-size:33px}.intro .go button{width:100%!important}}
-@media (min-width:600px){.inside{grid-template-columns:minmax(0,1fr) 250px;gap:28px;padding:26px 28px;align-items:center}.map>button{width:250px}}
 .hero{display:grid;gap:14px}.hero>*{min-width:0}
 .quick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .quick button{display:grid;gap:2px;align-content:start;text-align:left;background:var(--card);color:var(--ink);border-radius:16px;padding:10px;font-size:13px;line-height:1.3}
@@ -168,7 +160,6 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
   .shell-main{padding-bottom:48px}
   .home{max-width:1240px}
   .intro h1{font-size:54px}.intro p{font-size:18px}
-  .inside{grid-template-columns:minmax(0,1fr) 300px;gap:44px;padding:32px 40px}.map>button{width:300px}
   .home .cards{grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;padding:24px 16px}
   .home .cards button{flex-direction:column}
   .home .cover{width:100%;height:150px}.home .cover svg{width:214px;left:calc(50% - 107px)}
@@ -551,14 +542,22 @@ function SignInForm({account, onDone}) {
     </form>
   );
 }
-function SignedIn({account, onClose}) {
-  const [ask, setAsk] = useState(null); // force: sign out although saving failed
-  const [deleting, setDeleting] = useState(false), [password, setPassword] = useState(""), [error, setError] = useState(""), [busy, setBusy] = useState(false);
+/* Signing out asks first, and asks again if the latest progress could not be saved */
+function useSignOut(account, onDone) {
+  const [ask, setAsk] = useState(null), [busy, setBusy] = useState(false), [error, setError] = useState("");
   const leave = async force => {
-    setBusy(true);
-    try { if (await account.signOut(force)) onClose(); else setAsk("force"); } catch (x) { setError(messageFor(x)); }
+    setAsk(null); setBusy(true); setError("");
+    try { if (await account.signOut(force)) onDone?.(); else setAsk("force"); } catch (x) { setError(messageFor(x)); }
     setBusy(false);
   };
+  return {busy, error, start:()=>setAsk("leave"), dialogs:<>
+    <Confirm open={ask==="leave"} title="Sign out?" text="Your progress stays in your account and is removed from this device." ok="Sign out" onCancel={()=>setAsk(null)} onOk={()=>leave(false)}/>
+    <Confirm open={ask==="force"} title="Your progress isn’t saved" text="We couldn’t reach your account. If you sign out now, you lose the latest changes on this device." ok="Sign out" danger onCancel={()=>setAsk(null)} onOk={()=>leave(true)}/>
+  </>};
+}
+function SignedIn({account, onClose}) {
+  const out = useSignOut(account, onClose);
+  const [deleting, setDeleting] = useState(false), [password, setPassword] = useState(""), [error, setError] = useState(""), [busy, setBusy] = useState(false);
   const remove = async e => {
     e.preventDefault(); setBusy(true); setError("");
     try { await account.deleteAccount(password); onClose(); } catch (x) { setError(messageFor(x)); }
@@ -575,13 +574,12 @@ function SignedIn({account, onClose}) {
     </form>);
   return (<>
     <Group style={{margin:"8px 0 16px"}}><Row title={<span style={{overflowWrap:"anywhere"}}>{account.user.email}</span>} sub={<span role="status">{state}</span>} last/></Group>
-    {error && <p role="alert" style={{color:"var(--bad)", marginBottom:14}}>{error}</p>}
+    {(error || out.error) && <p role="alert" style={{color:"var(--bad)", marginBottom:14}}>{error || out.error}</p>}
     {account.status==="failed" && <Btn kind="secondary" style={{marginBottom:10}} onClick={account.sync}>Try again</Btn>}
-    <Btn kind="secondary" style={{marginBottom:10}} disabled={busy} onClick={()=>setAsk("leave")}>Sign out</Btn>
+    <Btn kind="secondary" style={{marginBottom:10}} disabled={busy || out.busy} onClick={out.start}>Sign out</Btn>
     <Btn kind="plain" onClick={()=>setDeleting(true)}><span style={{color:"var(--bad)"}}>Delete account</span></Btn>
     <p style={{...C.small, textAlign:"center", marginTop:12}}><a href={PRIVACY} target="_blank" rel="noopener noreferrer">Privacy</a></p>
-    <Confirm open={ask==="leave"} title="Sign out?" text="Your progress stays in your account and is removed from this device." ok="Sign out" onCancel={()=>setAsk(null)} onOk={()=>{ setAsk(null); leave(false); }}/>
-    <Confirm open={ask==="force"} title="Your progress isn’t saved" text="We couldn’t reach your account. If you sign out now, you lose the latest changes on this device." ok="Sign out" danger onCancel={()=>setAsk(null)} onOk={()=>{ setAsk(null); leave(true); }}/>
+    {out.dialogs}
   </>);
 }
 function AccountSheet({open, account, onClose, onEnter}) {
@@ -716,30 +714,6 @@ function Home({progress, onPick, onWelcome}) {
     </main>
   );
 }
-/* The ISTQB overview picture. It is small on the page, so a click opens it at a size where the labels can be read */
-function CertificationMap() {
-  const [open, setOpen] = useState(false), view = useRef(null), closeBtn = useRef(null);
-  const src = FIGURES+"istqb-certifications.webp";
-  useEffect(() => {
-    if (!open) return;
-    const v = view.current, key = e => e.key==="Escape" && setOpen(false);
-    v.scrollLeft = (v.scrollWidth-v.clientWidth)/2; closeBtn.current.focus();
-    document.addEventListener("keydown", key); return () => document.removeEventListener("keydown", key);
-  }, [open]);
-  return (
-    <section className="map" aria-label="All ISTQB certifications">
-      <button onClick={()=>setOpen(true)} aria-label="Make the picture bigger">
-        <img src={src} width="752" height="804" alt="Map of ISTQB certifications. Foundation is in the centre. Around it are Core Advanced, Core Expert, Testing Specialist, Supporting Skills, Alliances and Add-On Certification."/>
-      </button>
-      Source: <a href="https://istqb.org/" target="_blank" rel="noopener noreferrer">istqb.org</a>
-      {open && <div ref={view} className="zoom" role="dialog" aria-modal="true" aria-label="All ISTQB certifications" onClick={()=>setOpen(false)}>
-        <img src={src} width="752" height="804" alt=""/>
-        <button ref={closeBtn} aria-label="Close"><Icon name="close" size={22}/></button>
-      </div>}
-    </section>
-  );
-}
-
 /* ═════════════ Welcome ═════════════ */
 const FEATURES = [["book", "Syllabus and formulas"], ["clock", "Official sample exams"], ["check", "Quizzes for each section"], ["target", "Practice on your mistakes"], ["ask", "Extra help from AI"]];
 function Welcome({current, onContinue, onCourses}) {
@@ -755,7 +729,6 @@ function Welcome({current, onContinue, onCourses}) {
       </div><Scene/></div>
       <div className="inside">
         <ul>{FEATURES.map(([icon,title]) => <li key={title}><span className="tile"><Icon name={icon} size={22}/></span>{title}</li>)}</ul>
-        <CertificationMap/>
       </div>
     </main>
   );
@@ -1479,7 +1452,7 @@ function Ask({st, chatId, setChatId}) {
 function More({st, up, account, openAccount}) {
   const course = useCourse();
   const [reset, setReset] = useState(false), [showSteps, setShowSteps] = useState(false);
-  const install = useInstall();
+  const install = useInstall(), out = useSignOut(account);
   const facts = course.facts, longest = Math.max(...Object.values(course.studyMinutes));
   return (
     <div>
@@ -1522,7 +1495,8 @@ function More({st, up, account, openAccount}) {
 
         <div style={C.label}>Data</div>
         <Group>
-          <Row title={<span style={{color:"var(--bad)"}}>Reset progress</span>} sub={`Scores, mistakes, notes and reading progress for ${course.name}`} onClick={()=>setReset(true)} last chevron={false}/>
+          <Row title={<span style={{color:"var(--bad)"}}>Reset progress</span>} sub={`Scores, mistakes, notes and reading progress for ${course.name}`} onClick={()=>setReset(true)} last={!account.user} chevron={false}/>
+          {account.user && <Row title={out.busy ? "Signing out" : "Sign out"} sub={out.error ? <span role="alert" style={{color:"var(--bad)"}}>{out.error}</span> : account.user.email} onClick={out.busy ? undefined : out.start} last chevron={false}/>}
         </Group>
         </div>
         </div>
@@ -1531,6 +1505,7 @@ function More({st, up, account, openAccount}) {
         <ol style={{margin:"8px 0 20px", paddingLeft:24, fontSize:16, lineHeight:1.9}}>{install?.steps?.map(t => <li key={t}>{t}</li>)}</ol>
         <Btn onClick={()=>setShowSteps(false)}>Done</Btn>
       </Sheet>
+      {out.dialogs}
       <Confirm open={reset} title={`Reset ${course.name}?`} text={`This deletes your scores, mistakes, notes and reading progress in this course only${account.user ? ", on all your devices" : ""}. It can't be undone.`} ok="Reset" danger onCancel={()=>setReset(false)}
         onOk={()=>{ up(()=>({...PROGRESS})); setReset(false); }}/>
     </div>

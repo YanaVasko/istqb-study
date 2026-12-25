@@ -1,4 +1,4 @@
-/* Styles to choose from. Open the app with ?look=calm, teal, navy or lilac */
+/* Styles to choose from. Open the app with ?look=bright, calm, teal, navy or lilac */
 const V = `:root[data-look]`, D = `${V}[data-theme=dark]`;
 const tones = (r, list) => Object.entries(list).map(([tone, v]) => `${r}[data-tone=${tone}],${r} [data-tone=${tone}]{${v}}`).join("\n");
 const LIGHT = {sky:["#DCE6FA","#CDDBF7","#2B50C0"], coral:["#F4E8E2","#EEDCD3","#9C4F37"], violet:["#E7E3F6","#DCD5F1","#5E49A8"], teal:["#DFEEEB","#CFE4DF","#1F6F62"], rose:["#F3E4EC","#EBD6E1","#91406A"]};
@@ -42,12 +42,12 @@ ${V} .welcome{max-width:1240px;justify-content:flex-start;gap:0;padding-top:0}
 ${V} .opening{display:grid;gap:26px;padding-top:calc(88px + env(safe-area-inset-top))}
 ${V} .intro h1{letter-spacing:-.045em;font-weight:700}
 ${V} .scene{max-width:430px;margin:0 auto}
-${V} .welcome-page .shapes{height:1400px}
 ${V} .welcome-page .shapes i{left:50%;top:400px}
 ${V} .welcome-page .shapes i:nth-child(1){width:900px;height:900px;margin-left:-480px;top:388px}
 ${V} .welcome-page .shapes i:nth-child(2){width:880px;height:880px;margin-left:-425px;top:408px}
 ${V} .welcome-page .shapes i:nth-child(3){width:900px;height:900px;margin-left:-450px;top:434px}
 ${V} .welcome-page .shapes i:nth-child(4){width:380px;height:380px;margin-left:-190px;top:490px}
+@media (min-width:600px) and (max-width:899px){${V} .inside ul{grid-template-columns:1fr 1fr}}
 ${V} .inside{margin-top:34px;border-radius:28px}
 ${V} .inside .tile{width:48px;height:48px;border-radius:16px}${V} .inside li{font-weight:600}
 ${V} .home-page .shapes{height:420px}
@@ -58,16 +58,15 @@ ${V} .home-page .shapes i:nth-child(4){display:none}
 ${V} .home header{padding-top:calc(84px + env(safe-area-inset-top))}
 @media (max-width:419px){${V} .intro h1{font-size:34px}}
 @media (min-width:900px){
-  ${V} .opening{grid-template-columns:minmax(0,1.04fr) minmax(0,1fr);gap:40px;align-items:center;min-height:min(100vh,820px);padding:70px 0 40px}
+  ${V} .opening{grid-template-columns:minmax(0,1.04fr) minmax(0,1fr);gap:40px;align-items:center;min-height:min(calc(100vh - 190px),640px);padding:64px 0 0}
   ${V} .intro{text-align:left}${V} .intro h1{font-size:clamp(40px,4.3vw,58px);line-height:1.04}${V} .intro p{margin:20px 0 0;font-size:20px}${V} .intro .go{justify-content:flex-start;margin-top:30px}
-  ${V} .scene{max-width:600px;margin:0}
-  ${V} .welcome-page .shapes{height:1200px}
-  ${V} .welcome-page .shapes i{left:auto;top:min(50vh,410px);margin-left:0}
-  ${V} .welcome-page .shapes i:nth-child(1){width:1500px;height:1500px;right:calc(50% - 1560px);margin-top:-1010px;top:min(50vh,410px)}
-  ${V} .welcome-page .shapes i:nth-child(2){width:1500px;height:1500px;right:calc(50% - 1590px);margin-top:-960px;top:min(50vh,410px)}
-  ${V} .welcome-page .shapes i:nth-child(3){width:1500px;height:1500px;right:calc(50% - 1625px);margin-top:-905px;top:min(50vh,410px)}
-  ${V} .welcome-page .shapes i:nth-child(4){width:520px;height:520px;right:calc(50% - 590px);margin-top:-270px;top:min(50vh,410px)}
-  ${V} .inside{margin:36px 0 24px;padding:40px 56px}${V} .inside ul{grid-template-columns:1fr 1fr;gap:26px 32px}
+  ${V} .scene{max-width:540px;margin:0 auto}
+  ${V} .welcome-page .shapes i{left:auto;top:min(44vh,350px);margin-left:0}
+  ${V} .welcome-page .shapes i:nth-child(1){width:1500px;height:1500px;right:calc(50% - 1560px);margin-top:-1010px;top:min(44vh,350px)}
+  ${V} .welcome-page .shapes i:nth-child(2){width:1500px;height:1500px;right:calc(50% - 1590px);margin-top:-960px;top:min(44vh,350px)}
+  ${V} .welcome-page .shapes i:nth-child(3){width:1500px;height:1500px;right:calc(50% - 1625px);margin-top:-905px;top:min(44vh,350px)}
+  ${V} .welcome-page .shapes i:nth-child(4){width:520px;height:520px;right:calc(50% - 590px);margin-top:-270px;top:min(44vh,350px)}
+  ${V} .inside{margin:20px 0 24px;padding:24px 28px}${V} .inside ul{grid-template-columns:repeat(5,minmax(0,1fr));gap:20px}${V} .inside li{flex-direction:column;gap:10px;text-align:center;font-size:16px}
   ${V} .home header{padding-top:56px}
   ${V} .home-page .shapes i:nth-child(1){width:900px;height:900px;right:-330px;top:-560px}
   ${V} .home-page .shapes i:nth-child(2){width:880px;height:880px;right:-360px;top:-570px}
@@ -75,7 +74,11 @@ ${V} .home header{padding-top:calc(84px + env(safe-area-inset-top))}
   ${V} .band h1{font-size:34px}
 }
 
+/* Every feature has its own colour */
+${[["#E0E6FF","#2743E3","#2A3277","#A9B7FF"],["#FFE1DC","#BF2F27","#55262F","#FFA097"],["#CFF5EC","#00705E","#134A4B","#5FE0C8"],["#FFE0EE","#B3246A","#54204A","#FF9CCB"],["#FFEFC2","#7A5200","#4A3D1E","#FFD768"]].map(([a,b,c,d],i)=>`${V} .inside li:nth-child(${i+1}) .tile{background:${a};color:${b}}${D} .inside li:nth-child(${i+1}) .tile{background:${c};color:${d}}`).join("")}
 /* The other options change the colours and the shape, and use another drawing */
+${look("bright", "--bg:#F3F5FF", "--brand:#2743E3;--btn:#2743E3;--brand-soft:#E3E8FF;--k1:#FFC933;--k2:#FF6B5E;--k3:#2743E3;--k4:#4460F5;--dash:#B9C6FF;--desk:#C9D2FF;--shirt:#FFC933;--fold:#E0A800;--acc:#FF6B5E;--fig:#2743E3;--leaf:#2FBF9F",
+  "--bg:#0E1130", "--brand:#A9B7FF;--btn:#FFC933;--btn-ink:#161A3A")}
 ${look("teal", "--bg:#F5F9F8", "--ink:#12302D;--ink2:#46605C;--ink3:#5B736F;--card2:#E0ECE9;--sep:rgba(18,48,45,.13);--lift:0 1px 2px rgba(18,48,45,.05),0 10px 28px rgba(15,110,98,.10);--brand:#0F6E62;--btn:#0F6E62;--brand-soft:#DDF0EC;--k1:#EAF5F2;--k2:#DCEEEA;--k3:#C9E5DF;--k4:#B2D9D1;--dash:#6FAFA4;--desk:#8CC0B7;--shirt:#F08A5D;--fold:#C96A40;--acc:#F2BE5C;--fig:#0F6E62;--hair:#2A1C18;--skin:#A9693F;--skin2:#8A5230",
   "--bg:#0C1A19", "--card:#142927;--card2:#1F3B38;--ink:#F0F8F6;--ink2:#B3CBC7;--ink3:#8BA7A2;--tab:#0C1A19;--sep:rgba(190,225,218,.16);--brand:#7FD3C5;--btn:#7FD3C5;--btn-ink:#0C1A19;--brand-soft:#1B4540;--k1:#11231F;--k2:#152E2A;--k3:#1B3B36;--k4:#234A44;--dash:#5E9E94;--desk:#3F7A71;--shirt:#F08A5D;--fold:#C96A40;--hair:#0A0706")}
 ${look("navy", "--bg:#F7F8FB", "--brand:#1D3A8A;--btn:#14245C;--brand-soft:#E6EBF8;--k1:#DDE4F5;--k2:#AFC0EA;--k3:#14245C;--k4:#1D3479;--dash:#7F96DB;--desk:#8FA3DC;--acc:#F5B841;--fig:#2F56D3;--shirt:#2F56D3",
@@ -90,14 +93,14 @@ ${look("lilac", "--bg:#FAF8FD", "--ink:#251B3D;--ink2:#574D70;--ink3:#6B6184;--c
   :root[data-look=teal] .welcome-page .shapes i:nth-child(1){width:1240px;height:1080px;right:calc(50% - 1300px);top:-330px;margin:0}
   :root[data-look=teal] .welcome-page .shapes i:nth-child(2){width:1180px;height:1020px;right:calc(50% - 1300px);top:-290px;margin:0}
   :root[data-look=teal] .welcome-page .shapes i:nth-child(3){width:1110px;height:960px;right:calc(50% - 1300px);top:-250px;margin:0}
-  :root[data-look=teal] .welcome-page .shapes i:nth-child(4){width:560px;height:520px;right:calc(50% - 600px);top:150px;margin:0}
+  :root[data-look=teal] .welcome-page .shapes i:nth-child(4){width:560px;height:520px;right:calc(50% - 590px);top:90px;margin:0}
   /* lilac: rounded sheets of paper, one on another */
-  :root[data-look=lilac] .welcome-page .shapes i:nth-child(n){border-radius:72px;top:84px;margin:0;height:670px;width:1330px}
+  :root[data-look=lilac] .welcome-page .shapes i:nth-child(n){border-radius:72px;top:76px;margin:0;height:560px;width:1330px}
   :root[data-look=lilac] .welcome-page .shapes i:nth-child(n){animation-name:fade-in}
-  :root[data-look=lilac] .welcome-page .shapes i:nth-child(1){right:calc(50% - 1428px);top:132px;width:1426px;height:574px}
-  :root[data-look=lilac] .welcome-page .shapes i:nth-child(2){right:calc(50% - 1404px);top:108px;width:1378px;height:622px}
+  :root[data-look=lilac] .welcome-page .shapes i:nth-child(1){right:calc(50% - 1428px);top:124px;width:1426px;height:464px}
+  :root[data-look=lilac] .welcome-page .shapes i:nth-child(2){right:calc(50% - 1404px);top:100px;width:1378px;height:512px}
   :root[data-look=lilac] .welcome-page .shapes i:nth-child(3){right:calc(50% - 1380px)}
-  :root[data-look=lilac] .welcome-page .shapes i:nth-child(4){border-radius:50%;width:470px;height:470px;right:calc(50% - 560px);top:180px}
+  :root[data-look=lilac] .welcome-page .shapes i:nth-child(4){border-radius:50%;width:470px;height:470px;right:calc(50% - 560px);top:120px}
 }
 @keyframes fade-in{from{opacity:0;translate:60px 0}}
 `;
