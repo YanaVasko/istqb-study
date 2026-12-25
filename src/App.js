@@ -2,7 +2,7 @@ import { Fragment, useState, useEffect, useRef, useMemo, createContext, useConte
 import { COURSES } from "./courses";
 import { AIProvider, useAI, useChats, topicAbout, questionAbout, aiCanRun, copyText } from "./ai";
 import { useInstall } from "./install";
-import { LOOKS } from "./looks";
+import { LOOKS, Scene, Shapes } from "./looks";
 import { useAccount, hasAccounts, messageFor } from "./account";
 import { EMPTY, display, press } from "./calc";
 
@@ -652,8 +652,8 @@ export default function App() {
     {hasAccounts && <button className="press" onClick={()=>setAccountOpen(true)}><Icon name="user" size={18}/>{account.user || account.waiting ? "Account" : "Sign in"}</button>}
     <ThemeSwitch theme={st.theme} setTheme={theme=>up(()=>({theme}))}/>
   </div>{accountSheet}<div role="status">{hello && <p className="hello"><Icon name="check" size={18}/>{hello}</p>}</div></>;
-  if (welcome) return <><Backdrop/><Travellers/>{corner}<Welcome current={isStarted(allProgress[course.id]) ? course : null} onContinue={()=>enter(course.id)} onCourses={()=>setWelcome(false)}/></>;
-  if (home) return <><Backdrop/><Travellers/>{corner}<Home progress={allProgress} onPick={enter} onWelcome={()=>setWelcome(true)}/></>;
+  if (welcome) return <div className="app-page welcome-page"><Shapes/><Backdrop/><Travellers/>{corner}<Welcome current={isStarted(allProgress[course.id]) ? course : null} onContinue={()=>enter(course.id)} onCourses={()=>setWelcome(false)}/></div>;
+  if (home) return <div className="app-page home-page"><Shapes/><Backdrop/><Travellers/>{corner}<Home progress={allProgress} onPick={enter} onWelcome={()=>setWelcome(true)}/></div>;
   if (quiz) return shared(<QuizFlow key={quiz.key} quiz={quiz} notes={st.notes} setNote={setNote} onDone={onQuizDone} onClose={()=>setQuiz(null)} onRetry={()=>setQuiz({...quiz, key:Date.now(), questions:quiz.reshuffle?shuffle(quiz.questions):quiz.questions})}/>);
 
   const screens = {
@@ -745,14 +745,14 @@ const FEATURES = [["book", "Syllabus and formulas"], ["clock", "Official sample 
 function Welcome({current, onContinue, onCourses}) {
   return (
     <main className="welcome">
-      <div className="intro">
+      <div className="opening"><div className="intro">
         <h1>{"Prepare for ISTQB, all in one place".split(" ").map((w,i) => <Fragment key={i}><span style={{animationDelay:`${i*60}ms`}}>{w}</span>{" "}</Fragment>)}</h1>
         <p>Make studying easier, at your own pace</p>
         <div className="go">
           {current && <Btn onClick={onContinue}>Continue {current.name}<Icon name="chev" size={18}/></Btn>}
           <Btn kind={current ? "secondary" : "primary"} onClick={onCourses}>Choose a course{!current && <Icon name="chev" size={18}/>}</Btn>
         </div>
-      </div>
+      </div><Scene/></div>
       <div className="inside">
         <ul>{FEATURES.map(([icon,title]) => <li key={title}><span className="tile"><Icon name={icon} size={22}/></span>{title}</li>)}</ul>
         <CertificationMap/>

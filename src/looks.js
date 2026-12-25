@@ -1,74 +1,115 @@
-/* Two styles to choose from. Open the app with ?look=graphite or ?look=emerald */
-const tones = (look, dark, list) => Object.entries(list).map(([tone, v]) => { const r = `:root[data-look=${look}]${dark ? "[data-theme=dark]" : ""}`; return `${r}[data-tone=${tone}],${r} [data-tone=${tone}]{${v}}`; }).join("\n");
-const G = `:root[data-look=graphite]`, E = `:root[data-look=emerald]`;
+/* A colourful style to try. Open the app with ?look=vivid */
+const V = `:root[data-look=vivid]`, D = `${V}[data-theme=dark]`;
+const tones = (r, list) => Object.entries(list).map(([tone, v]) => `${r}[data-tone=${tone}],${r} [data-tone=${tone}]{${v}}`).join("\n");
+const BANDS = {sky:["#2743E3","#4460F5"], coral:["#D5372F","#EE5A4C"], violet:["#6A3BDB","#8559EE"], teal:["#007A66","#0A9880"], rose:["#C22A75","#DC4C92"]};
 
-const GRAPHITE = `
-${G}{--rk:.42;--font:"Hanken Grotesk",-apple-system,"Segoe UI",sans-serif;--disp:"Hanken Grotesk",-apple-system,"Segoe UI",sans-serif;
-  --bg:#F5F6F7;--card:#FFFFFF;--card2:#E9EBEE;--ink:#14171C;--ink2:#4D5560;--ink3:#626B77;--sep:rgba(20,23,28,.12);--lift:0 0 0 1px rgba(20,23,28,.09);
-  --band:#F5F6F7;--band-ink:#14171C;--band-soft:rgba(20,23,28,.12);--btn:#14171C;--btn-ink:#FFFFFF;--tab:#FFFFFF;--brand:#1F5FA8;--brand-soft:#E6EDF6;--cover:#ECEEF1}
-${G}[data-theme=dark]{--bg:#101215;--card:#181B1F;--card2:#262A30;--ink:#F2F4F6;--ink2:#B1B8C1;--ink3:#8D96A1;--sep:rgba(220,228,240,.14);--lift:0 0 0 1px rgba(220,228,240,.12);
-  --band:#101215;--band-ink:#F2F4F6;--band-soft:rgba(220,228,240,.16);--btn:#F2F4F6;--btn-ink:#101215;--tab:#101215;--brand:#8FBCF2;--brand-ink:#101215;--brand-soft:#1D2C3E;--cover:#1E2227}
-${tones("graphite", 0, {
-  coral:"--bg:#F5F6F7;--band:#F5F6F7;--line:#B4472E;--brand:#A63F27;--brand-soft:#F6E9E5", sky:"--bg:#F5F6F7;--band:#F5F6F7;--line:#1F5FA8;--brand:#1F5FA8;--brand-soft:#E6EDF6",
-  violet:"--bg:#F5F6F7;--band:#F5F6F7;--line:#5B45B0;--brand:#5B45B0;--brand-soft:#ECE9F7", teal:"--bg:#F5F6F7;--band:#F5F6F7;--line:#0E7566;--brand:#0C6B5E;--brand-soft:#E1F0ED",
-  rose:"--bg:#F5F6F7;--band:#F5F6F7;--line:#A33A68;--brand:#9A3560;--brand-soft:#F6E7ED"})}
-${tones("graphite", 1, {
-  coral:"--bg:#101215;--band:#101215;--line:#F0957D;--brand:#F0957D;--brand-soft:#3A221C", sky:"--bg:#101215;--band:#101215;--line:#8FBCF2;--brand:#8FBCF2;--brand-soft:#1D2C3E",
-  violet:"--bg:#101215;--band:#101215;--line:#B7A8F2;--brand:#B7A8F2;--brand-soft:#2A2542", teal:"--bg:#101215;--band:#101215;--line:#66CDBC;--brand:#66CDBC;--brand-soft:#17322E",
-  rose:"--bg:#101215;--band:#101215;--line:#EE9ABD;--brand:#EE9ABD;--brand-soft:#3B2130"})}
-${G} .backdrop{display:none}
-${G} .band{border-bottom:1px solid var(--sep);box-shadow:0 0 0 100vmax var(--band),0 1px 0 100vmax var(--sep);padding-top:calc(26px + env(safe-area-inset-top));padding-bottom:22px;margin-bottom:12px}
-${G} .band h1{font-weight:650;font-size:30px;letter-spacing:-.025em}${G} .band .kick{color:var(--ink2)}
-${G} .band-art{display:none}
-${G} .quick button{box-shadow:var(--lift);border-radius:10px;padding:14px}${G} .quick svg{color:var(--brand)}
-${G} .tabbar button i{border-radius:8px}${G} .tabbar button[aria-current] i{background:var(--brand-soft);color:var(--brand)}
-${G} .corner button{border-radius:10px}${G} .hello{border-radius:10px}
-${G} .home .cards button{border-radius:12px}${G} .home .cover{background:var(--cover);color:var(--line)}
-${G} .home header h1{font-weight:650;letter-spacing:-.03em}
-${G} .words button,${G} .chips button,${G} .tools button{border-radius:8px}${G} .ask{border-radius:12px;box-shadow:var(--lift)}${G} .ask button{border-radius:9px}
-${G} .field input{border-radius:10px}${G} .sheet,${G} .calc,${G} .formula{border-radius:14px}${G} .keys button,${G} .calc output,${G} .note{border-radius:8px}
-${G} .dots i,${G} .travel circle{background:var(--brand)}
-${G} .intro h1{font-weight:650;letter-spacing:-.04em}
-${G} .inside{background:none;box-shadow:none;padding:0}
-${G} .inside .tile{width:24px;height:24px;background:none;color:var(--ink)}
-${G} .inside li{font-weight:550;padding:15px 0;border-top:1px solid var(--sep)}${G} .inside ul{gap:0;border-bottom:1px solid var(--sep)}
-@media (min-width:900px){
-  ${G} .welcome{max-width:1160px;display:grid;grid-template-columns:minmax(0,1fr) 440px;grid-template-rows:auto auto;gap:36px 88px;align-content:center}
-  ${G} .intro{text-align:left}${G} .intro h1{font-size:66px;line-height:1}${G} .intro p{margin:20px 0 0;font-size:20px}${G} .intro .go{justify-content:flex-start;margin-top:28px}
-  ${G} .inside{display:contents}${G} .inside ul{grid-column:1;display:grid;grid-template-columns:1fr 1fr;column-gap:32px;border-bottom:0;animation:rise .8s .6s cubic-bezier(.2,.8,.2,1) both}
-  ${G} .map{grid-column:2;grid-row:1/3;align-self:center}${G} .map>button{width:440px}
-  ${G} .tabbar button{border-radius:8px}${G} .tabbar button[aria-current]{background:var(--brand-soft);color:var(--brand)}${G} .tabbar button[aria-current] i{background:none}
-  ${G} .band h1{font-size:36px}
-}`;
+export const LOOKS = `
+${V}{--font:"Lexend",-apple-system,"Segoe UI",sans-serif;--disp:"Lexend",-apple-system,"Segoe UI",sans-serif;
+  --bg:#F3F5FF;--card:#FFFFFF;--card2:#E4E8FA;--ink:#161A3A;--ink2:#4A5073;--ink3:#5F6588;--sep:rgba(22,26,58,.13);--lift:0 1px 2px rgba(22,26,58,.05),0 10px 28px rgba(39,67,227,.10);
+  --band:#2743E3;--band2:#4460F5;--band-ink:#FFFFFF;--band-soft:rgba(255,255,255,.32);--btn:#2743E3;--btn-ink:#FFFFFF;--brand:#2743E3;--brand-soft:#E3E8FF;--tab:#FFFFFF;
+  --sun:#FFC933;--hair:#161A3A;--c1:#2743E3;--c1s:#E3E8FF;--c2:#00705E;--c2s:#CFF5EC;--c3:#BF2F27;--c3s:#FFE1DC;--c4:#6A3BDB;--c4s:#EDE5FF;--c5:#B3246A;--c5s:#FFE0EE;--c6:#7A5200;--c6s:#FFEFC2;--c7:#0A6391;--c7s:#D8F0FF}
+${D}{--hair:#93472F;--bg:#0E1130;--card:#191D47;--card2:#282E63;--ink:#F4F5FF;--ink2:#BCC2E6;--ink3:#969DC9;--sep:rgba(200,208,255,.17);--lift:none;
+  --btn:#FFC933;--btn-ink:#161A3A;--brand:#A9B7FF;--brand-ink:#161A3A;--brand-soft:#2A3277;--tab:#0E1130;
+  --c1:#A9B7FF;--c1s:#2A3277;--c2:#5FE0C8;--c2s:#134A4B;--c3:#FFA097;--c3s:#55262F;--c4:#C7B0FF;--c4s:#3F2C80;--c5:#FF9CCB;--c5s:#54204A;--c6:#FFD768;--c6s:#4A3D1E;--c7:#86D3FF;--c7s:#164265}
+${tones(V, Object.fromEntries(Object.entries(BANDS).map(([t,[a,b]])=>[t,`--bg:#F3F5FF;--band:${a};--band2:${b};--line:${a}`])))}
+${tones(D, Object.fromEntries(Object.entries(BANDS).map(([t,[a,b]])=>[t,`--bg:#0E1130;--band:${a};--band2:${b};--line:${b}`])))}
+${V} .backdrop{display:none}
+${V} .band{padding-top:calc(24px + env(safe-area-inset-top));padding-bottom:24px;margin-bottom:12px}
+${V} .band h1{font-weight:700;letter-spacing:-.03em}${V} .band-art{display:none}
+${V} .band::before,${V} .home .cover::before{content:"";position:absolute;border-radius:50%;background:var(--band2)}
+${V} .band::before{width:560px;height:560px;right:0;top:-250px}
+${V} .home .cover{color:var(--sun)}${V} .home .cover::before{width:190px;height:190px;right:-40px;top:-50px}
+${V} .hero>div:first-child>div:last-child>div{background:var(--sun)!important}
+${V} .quick button{border-radius:18px;padding:14px}
+${V} .quick button:nth-child(1) svg{color:var(--c1)}${V} .quick button:nth-child(2) svg{color:var(--c3)}${V} .quick button:nth-child(3) svg{color:var(--c2)}
+${V} .hello{background:var(--sun);color:#161A3A}
 
-const EMERALD = `
-${E}{--rk:.2;--font:"Hanken Grotesk",-apple-system,"Segoe UI",sans-serif;--disp:"Bodoni Moda","Didot","Bodoni MT",Georgia,serif;
-  --bg:#EFF2F0;--card:#FFFFFF;--card2:#E1E7E3;--ink:#12231E;--ink2:#47584F;--ink3:#5C6B64;--sep:rgba(18,35,30,.15);--lift:0 1px 2px rgba(18,35,30,.06),0 10px 28px rgba(18,35,30,.08);
-  --band:#0F3B30;--band-ink:#F3F2EA;--band-soft:rgba(243,242,234,.25);--btn:#0F3B30;--btn-ink:#F3F2EA;--tab:#FFFFFF;--brand:#17594A;--brand-soft:#E0ECE7;--metal:#D8B56A;--night:#0C2F27}
-${E}[data-theme=dark]{--bg:#0A1613;--card:#12231E;--card2:#1D332C;--ink:#F1F3EE;--ink2:#B5C3BC;--ink3:#8FA198;--sep:rgba(216,226,220,.16);--lift:0 0 0 1px rgba(216,226,220,.08);
-  --band:#0F3B30;--btn:#D8B56A;--btn-ink:#12231E;--tab:#0A1613;--brand:#DDBD78;--brand-ink:#12231E;--brand-soft:#2E2F1F;--night:#081511}
-${tones("emerald", 0, {coral:"--bg:#EFF2F0;--band:#5E1F2D;--line:#D8B56A", sky:"--bg:#EFF2F0;--band:#1B3557;--line:#D8B56A", violet:"--bg:#EFF2F0;--band:#3E2B58;--line:#D8B56A", teal:"--bg:#EFF2F0;--band:#0F3B30;--line:#D8B56A", rose:"--bg:#EFF2F0;--band:#5A3C17;--line:#D8B56A"})}
-${tones("emerald", 1, {coral:"--bg:#0A1613;--band:#5E1F2D;--line:#D8B56A", sky:"--bg:#0A1613;--band:#1B3557;--line:#D8B56A", violet:"--bg:#0A1613;--band:#3E2B58;--line:#D8B56A", teal:"--bg:#0A1613;--band:#0F3B30;--line:#D8B56A", rose:"--bg:#0A1613;--band:#5A3C17;--line:#D8B56A"})}
-${E}[data-tone=home]{background:var(--night)}
-${E} .backdrop{display:none}${E}[data-tone=home] .backdrop{display:block;color:var(--metal);opacity:.2}${E}[data-tone=home] .backdrop :is(path,circle){stroke-width:1.2}
-${E}[data-tone=home] .backdrop.travel{opacity:.9}${E} .travel circle{fill:var(--metal);r:4px}
-${E} .band h1{font-weight:500;font-size:29px;letter-spacing:-.005em}${E} .band{padding-top:calc(26px + env(safe-area-inset-top));padding-bottom:24px}
-${E} .band-art{display:none}${E} .hero>div:first-child>div:last-child>div{background:var(--metal)!important}
-${E} .quick button{border-radius:4px;padding:14px}${E} .quick svg{color:var(--brand)}
-${E} .home header h1,${E} .intro h1{color:#F3F2EA;font-weight:500;letter-spacing:-.01em}${E} .home header p,${E} .intro p{color:#C3D0C9!important}
-${E} .to-welcome{color:var(--metal)}
-${E} .corner button{background:none;color:#F3F2EA;border-radius:4px;box-shadow:inset 0 0 0 1px rgba(216,181,106,.5)}
-${E} .intro .go button{background:var(--metal)!important;color:#12231E!important}${E} .intro .go button+button{background:none!important;color:#F3F2EA!important;box-shadow:inset 0 0 0 1px rgba(216,181,106,.6)}
-${E} .home .cards button,${E} .inside,${E} .sheet,${E} .calc,${E} .formula{border-radius:6px}${E} .home .cover{color:var(--metal)}
-${E} .inside li{font-family:var(--font);font-weight:600}${E} .inside .tile{border-radius:50%;background:none;box-shadow:inset 0 0 0 1px var(--metal)}
-${E} .tabbar button i{border-radius:4px}${E} .words button,${E} .chips button,${E} .tools button,${E} .ask,${E} .ask button,${E} .field input,${E} .keys button,${E} .calc output,${E} .note,${E} .hello{border-radius:4px}
-${E} .hello{background:#F3F2EA;color:#12231E}
-@media (max-width:419px){${E} .intro h1{font-size:36px}}
+/* Big overlapping circles behind the start pages */
+.shapes{position:absolute;inset:0;overflow:hidden;z-index:-1;pointer-events:none}
+.shapes i{position:absolute;border-radius:50%;animation:grow 1s cubic-bezier(.2,.8,.2,1) both}
+.shapes i:nth-child(1){background:#FFC933}.shapes i:nth-child(2){background:#FF6B5E;animation-delay:.08s}.shapes i:nth-child(3){background:#2743E3;animation-delay:.16s}.shapes i:nth-child(4){background:#4460F5;animation-delay:.3s}
+@keyframes grow{from{transform:scale(.7);opacity:0}}
+@keyframes float{50%{transform:translateY(-10px)}}
+.scene{display:block;width:100%;height:auto;overflow:visible}
+.scene .fl{animation:float 6s ease-in-out infinite}.scene .fl.b{animation-duration:7.5s;animation-delay:-2s}.scene .fl.c{animation-duration:5.2s;animation-delay:-3.4s}
+${V} .app-page{position:relative;min-height:100vh}
+${V} .welcome{max-width:1240px;justify-content:flex-start;gap:0;padding-top:0}
+${V} .opening{display:grid;gap:26px;padding-top:calc(88px + env(safe-area-inset-top))}
+${V} .intro h1{letter-spacing:-.045em;font-weight:700}
+${V} .scene{max-width:430px;margin:0 auto}
+${V} .welcome-page .shapes{height:1400px}
+${V} .welcome-page .shapes i{left:50%;top:400px}
+${V} .welcome-page .shapes i:nth-child(1){width:900px;height:900px;margin-left:-480px;top:388px}
+${V} .welcome-page .shapes i:nth-child(2){width:880px;height:880px;margin-left:-425px;top:408px}
+${V} .welcome-page .shapes i:nth-child(3){width:900px;height:900px;margin-left:-450px;top:434px}
+${V} .welcome-page .shapes i:nth-child(4){width:380px;height:380px;margin-left:-190px;top:490px}
+${V} .inside{margin-top:34px;border-radius:28px}
+${V} .inside .tile{width:48px;height:48px;border-radius:16px}${V} .inside li{font-weight:600}
+${[1,3,2,5,6].map((c,i)=>`${V} .inside li:nth-child(${i+1}) .tile{background:var(--c${c}s);color:var(--c${c})}`).join("")}
+${V} .home-page .shapes{height:420px}
+${V} .home-page .shapes i:nth-child(1){width:430px;height:430px;right:-190px;top:-250px}
+${V} .home-page .shapes i:nth-child(2){width:400px;height:400px;right:-200px;top:-250px}
+${V} .home-page .shapes i:nth-child(3){width:370px;height:370px;right:-205px;top:-250px}
+${V} .home-page .shapes i:nth-child(4){display:none}
+${V} .home header{padding-top:calc(84px + env(safe-area-inset-top))}
+@media (max-width:419px){${V} .intro h1{font-size:34px}}
 @media (min-width:900px){
-  ${E} .intro h1{font-size:64px}${E} .home header h1{font-size:48px}${E} .band h1{font-size:38px}${E} .app-name{font-weight:600;font-size:22px}
-  ${E} .tabbar button{border-radius:4px}${E} .tabbar button[aria-current] i{background:none}
-}`;
-// One colour for all chapters, instead of a different one for each
-const CHAPTERS = `:root[data-look],:root[data-look][data-tone]{--bar:var(--brand);${[1,2,3,4,5,6,7].map(n=>`--c${n}:var(--brand);--c${n}s:var(--brand-soft)`).join(";")}}
-${E} :is(.band,.intro,.home header) h1{font-variation-settings:"opsz" 24}${E} .band h1{font-weight:600}`;
-export const LOOKS = CHAPTERS + GRAPHITE + EMERALD;
+  ${V} .opening{grid-template-columns:minmax(0,1.04fr) minmax(0,1fr);gap:40px;align-items:center;min-height:min(100vh,820px);padding:70px 0 40px}
+  ${V} .intro{text-align:left}${V} .intro h1{font-size:clamp(40px,4.3vw,58px);line-height:1.04}${V} .intro p{margin:20px 0 0;font-size:20px}${V} .intro .go{justify-content:flex-start;margin-top:30px}
+  ${V} .scene{max-width:600px;margin:0}
+  ${V} .welcome-page .shapes{height:1200px}
+  ${V} .welcome-page .shapes i{left:auto;top:min(50vh,410px);margin-left:0}
+  ${V} .welcome-page .shapes i:nth-child(1){width:1500px;height:1500px;right:calc(50% - 1560px);margin-top:-1010px;top:min(50vh,410px)}
+  ${V} .welcome-page .shapes i:nth-child(2){width:1500px;height:1500px;right:calc(50% - 1590px);margin-top:-960px;top:min(50vh,410px)}
+  ${V} .welcome-page .shapes i:nth-child(3){width:1500px;height:1500px;right:calc(50% - 1625px);margin-top:-905px;top:min(50vh,410px)}
+  ${V} .welcome-page .shapes i:nth-child(4){width:520px;height:520px;right:calc(50% - 590px);margin-top:-270px;top:min(50vh,410px)}
+  ${V} .inside{margin:36px 0 24px;padding:40px 56px}${V} .inside ul{grid-template-columns:1fr 1fr;gap:26px 32px}
+  ${V} .home header{padding-top:56px}
+  ${V} .home-page .shapes i:nth-child(1){width:900px;height:900px;right:-330px;top:-560px}
+  ${V} .home-page .shapes i:nth-child(2){width:880px;height:880px;right:-360px;top:-570px}
+  ${V} .home-page .shapes i:nth-child(3){width:860px;height:860px;right:-390px;top:-580px}
+  ${V} .band h1{font-size:34px}
+}
+`;
+
+export const Shapes = () => <div className="shapes" aria-hidden="true"><i/><i/><i/><i/></div>;
+
+/* A learner at a laptop, with a question, the exam clock and a state transition diagram around them */
+export const Scene = () => (
+  <svg className="scene" viewBox="0 0 620 540" aria-hidden="true" fill="none" strokeLinecap="round" strokeLinejoin="round">
+    {/* the diagram that joins the cards */}
+    <g stroke="#fff" strokeWidth="3" strokeDasharray="2 10" opacity=".75"><path d="M236 112Q316 40 424 84"/><path d="M516 158Q560 214 540 268"/><path d="M96 262Q70 330 104 384"/></g>
+    {/* learner */}
+    <path d="M205 262C190 160 236 112 312 112s124 50 108 150c-6 40 12 60 4 96H202c-8-38 10-58 3-96z" fill="var(--hair)"/>
+    <circle cx="316" cy="104" r="36" fill="var(--hair)"/>
+    <path d="M162 500c0-92 44-142 106-150h88c62 8 106 58 106 150z" fill="#FFC933"/>
+    <path d="M276 300h72v52c0 22-16 36-36 36s-36-14-36-36z" fill="#D98A5F"/>
+    <path d="M246 214c0-44 28-66 66-66s66 22 66 66v38c0 46-30 76-66 76s-66-30-66-76z" fill="#EFA778"/>
+    <path d="M240 226c-2-60 30-90 76-90 44 0 72 28 70 88-22-6-40-22-50-44-18 26-52 42-96 46z" fill="var(--hair)"/>
+    <circle cx="246" cy="246" r="13" fill="#EFA778"/><circle cx="378" cy="246" r="13" fill="#EFA778"/>
+    <circle cx="246" cy="266" r="6" fill="#FF6B5E"/><circle cx="378" cy="266" r="6" fill="#FF6B5E"/>
+    <g stroke="#fff" strokeWidth="5"><circle cx="286" cy="246" r="20" fill="#fff" fillOpacity=".22"/><circle cx="340" cy="246" r="20" fill="#fff" fillOpacity=".22"/><path d="M306 244q7-5 14 0"/></g>
+    <circle cx="288" cy="248" r="5" fill="#161A3A"/><circle cx="342" cy="248" r="5" fill="#161A3A"/>
+    <path d="M296 290q17 16 34 0" stroke="#161A3A" strokeWidth="5"/>
+    <path d="M276 350q36 50 72 0" stroke="#E0A800" strokeWidth="6"/>
+    <path d="M192 500c2-40 10-64 24-84M432 500c-2-40-10-64-24-84" stroke="#E0A800" strokeWidth="6"/>
+    {/* laptop and desk */}
+    <path d="M198 392h228a14 14 0 0 1 14 14v94H184v-94a14 14 0 0 1 14-14z" fill="#F3F5FF"/>
+    <path d="M294 446l13 13 24-27" stroke="#2743E3" strokeWidth="9"/>
+    <path d="M156 498h312v6a12 12 0 0 1-12 12H168a12 12 0 0 1-12-12z" fill="#9DABF0"/>
+    <rect x="20" y="514" width="580" height="12" rx="6" fill="#C9D2FF"/>
+    {/* mug and plant */}
+    <path d="M498 460h52v36a18 18 0 0 1-18 18h-16a18 18 0 0 1-18-18z" fill="#FF6B5E"/><path d="M550 470h8a11 11 0 0 1 0 24h-9" stroke="#FF6B5E" strokeWidth="7"/>
+    <path d="M514 446q-7-9 0-18t0-18M534 446q-7-9 0-18t0-18" stroke="#fff" strokeWidth="4" opacity=".8"/>
+    <path d="M82 514l-9-50h62l-9 50z" fill="#FF8FC4"/><path d="M104 464c-4-34-22-52-46-56 0 32 16 52 46 56zM104 464c0-42 12-66 40-78 6 36-8 66-40 78z" fill="#2FD3AE"/>
+    {/* question card */}
+    <g className="fl"><rect x="14" y="78" width="206" height="178" rx="22" fill="#fff"/>
+      <path d="M38 108h112M38 126h74" stroke="#C9D2FF" strokeWidth="9"/>
+      {[0,1,2].map(i => <g key={i}><rect x="34" y={146+i*33} width="166" height="26" rx="13" fill={i===1?"#2FD3AE":"#EEF1FF"}/><circle cx="48" cy={159+i*33} r="7" fill={i===1?"#fff":"#C9D2FF"}/><path d={`M66 ${159+i*33}h${[88,70,100][i]}`} stroke={i===1?"#fff":"#A9B5EE"} strokeWidth="6"/></g>)}
+      <path d="M180 192l5 5 10-11" transform="translate(-6 0)" stroke="#fff" strokeWidth="4"/></g>
+    {/* exam clock */}
+    <g className="fl b"><circle cx="474" cy="104" r="50" fill="#fff"/><circle cx="474" cy="104" r="35" stroke="#EEF1FF" strokeWidth="9"/><path d="M474 69a35 35 0 1 1-33 47" stroke="#FF6B5E" strokeWidth="9"/><path d="M474 84v21l13 9" stroke="#161A3A" strokeWidth="6"/></g>
+    {/* results */}
+    <g className="fl c"><rect x="478" y="272" width="126" height="106" rx="20" fill="#fff"/>{[[498,30,"#FF8FC4"],[525,46,"#FFC933"],[552,66,"#2FD3AE"]].map(([x,h,c]) => <rect key={x} x={x} y={360-h} width="18" height={h} rx="6" fill={c}/>)}</g>
+  </svg>
+);
