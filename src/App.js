@@ -97,14 +97,14 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 .intro{text-align:center}
 .intro h1{font:800 38px/1.08 var(--disp);letter-spacing:-.035em;text-wrap:balance}
 .intro h1 span{display:inline-block;animation:rise .7s cubic-bezier(.2,.8,.2,1) both}
-.intro p{margin:12px auto 0;max-width:30em;font-size:17px;line-height:1.5;color:var(--ink2);text-wrap:balance;animation:rise .7s .4s cubic-bezier(.2,.8,.2,1) both}.intro p span{display:block}
+.intro p{margin:12px auto 0;max-width:30em;font-size:17px;line-height:1.5;color:var(--ink2);text-wrap:balance;animation:rise .7s .4s cubic-bezier(.2,.8,.2,1) both}
 .intro .go{animation:rise .7s .5s cubic-bezier(.2,.8,.2,1) both;display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:22px}.intro .go button{display:inline-flex;align-items:center;justify-content:center;gap:8px;width:auto!important;min-width:200px;padding:0 26px}
 .intro .go svg{transition:transform .2s ease}
 @media (hover:hover){.intro .go button:hover svg{transform:translateX(5px)}.map>button:hover img{transform:rotate(6deg) scale(1.04)}}
 .inside{animation:rise .8s .6s cubic-bezier(.2,.8,.2,1) both;display:grid;gap:22px;background:var(--card);border-radius:24px;box-shadow:var(--lift);padding:22px 20px}
 .inside ul{list-style:none;display:grid;gap:18px;align-content:center}
 .inside .tile{flex:none;width:42px;height:42px;border-radius:13px;display:flex;align-items:center;justify-content:center;background:var(--brand-soft);color:var(--brand)}
-.inside li{display:flex;gap:14px;align-items:center}.inside h2{font:700 17px/1.25 var(--disp)}.inside li p{margin-top:2px;font-size:14px;line-height:1.4;color:var(--ink2)}
+.inside li{display:flex;gap:14px;align-items:center;font:700 17px/1.25 var(--disp)}
 .map{text-align:center;font-size:13px;color:var(--ink2)}
 .map>button{display:block;width:210px;margin:0 auto 8px;cursor:zoom-in;border-radius:20px}.map img{display:block;width:100%;height:auto;transition:transform .5s cubic-bezier(.2,.8,.2,1)}.map>button{animation:wheel 1.3s .7s cubic-bezier(.2,.8,.2,1) both}
 .map a{color:var(--brand);font-weight:600}
@@ -730,7 +730,7 @@ function CertificationMap() {
       <button onClick={()=>setOpen(true)} aria-label="Make the picture bigger">
         <img src={src} width="752" height="804" alt="Map of ISTQB certifications. Foundation is in the centre. Around it are Core Advanced, Core Expert, Testing Specialist, Supporting Skills, Alliances and Add-On Certification."/>
       </button>
-      Click to enlarge. Source: <a href="https://istqb.org/" target="_blank" rel="noopener noreferrer">istqb.org</a>
+      Source: <a href="https://istqb.org/" target="_blank" rel="noopener noreferrer">istqb.org</a>
       {open && <div ref={view} className="zoom" role="dialog" aria-modal="true" aria-label="All ISTQB certifications" onClick={()=>setOpen(false)}>
         <img src={src} width="752" height="804" alt=""/>
         <button ref={closeBtn} aria-label="Close"><Icon name="close" size={22}/></button>
@@ -740,30 +740,20 @@ function CertificationMap() {
 }
 
 /* ═════════════ Welcome ═════════════ */
-const FEATURES = [
-  ["book", "Learn the syllabus", "Official text, summaries, formulas and a glossary"],
-  ["clock", "Take real sample exams", "Official ISTQB exams with a timer"],
-  ["check", "Practise each section", "Short quizzes with explanations"],
-  ["target", "Fix your weak spots", "Repeat the questions you got wrong"],
-];
-const AI_FEATURE = ["ask", "Get more help from AI", "Connect your Claude account and ask for a fuller explanation"];
-const AI_COPY = ["ask", "Get more help from AI", "Copy a ready-made question into your own AI chat"];
+const FEATURES = [["book", "Syllabus and formulas"], ["clock", "Official sample exams"], ["check", "Quizzes for each section"], ["target", "Practice on your mistakes"], ["ask", "Extra help from AI"]];
 function Welcome({current, onContinue, onCourses}) {
-  const [ai, setAi] = useState(aiCanRun);
-  useEffect(() => { setAi(aiCanRun()); }, []);
-  const features = [...FEATURES, ai ? AI_FEATURE : AI_COPY];
   return (
     <main className="welcome">
       <div className="intro">
         <h1>{"Prepare for ISTQB, all in one place".split(" ").map((w,i) => <Fragment key={i}><span style={{animationDelay:`${i*60}ms`}}>{w}</span>{" "}</Fragment>)}</h1>
-        <p><span>Everything you need for your ISTQB certification</span><span>Make studying easier: pick a course and go at your own pace</span></p>
+        <p>Make studying easier, at your own pace</p>
         <div className="go">
           {current && <Btn onClick={onContinue}>Continue {current.name}<Icon name="chev" size={18}/></Btn>}
           <Btn kind={current ? "secondary" : "primary"} onClick={onCourses}>Choose a course{!current && <Icon name="chev" size={18}/>}</Btn>
         </div>
       </div>
       <div className="inside">
-        <ul>{features.map(([icon,title,text]) => <li key={title}><span className="tile"><Icon name={icon} size={22}/></span><div><h2>{title}</h2><p>{text}</p></div></li>)}</ul>
+        <ul>{FEATURES.map(([icon,title]) => <li key={title}><span className="tile"><Icon name={icon} size={22}/></span>{title}</li>)}</ul>
         <CertificationMap/>
       </div>
     </main>
