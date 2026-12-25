@@ -9,12 +9,14 @@
     :root { color-scheme: light dark; --bg: #F3F5FF; --ink: #161A3A; --soft: #4A5073; --link: #2743E3; }
     @media (prefers-color-scheme: dark) { :root { --bg: #0E1130; --ink: #F4F5FF; --soft: #BCC2E6; --link: #A9B7FF; } }
     body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    main { max-width: 680px; margin: 0 auto; padding: 48px 20px 64px; }
+    main { max-width: 680px; margin: 0 auto; padding: 24px 20px 64px; }
     h1 { font-size: 34px; line-height: 1.15; margin: 0 0 8px; } h2 { font-size: 21px; margin: 32px 0 6px; } p, li { margin: 0 0 10px; } .soft { color: var(--soft); } a { color: var(--link); }
+    .back { display: inline-flex; align-items: center; gap: 6px; margin: 0 0 24px -4px; padding: 8px 8px 8px 0; font-weight: 600; text-decoration: none; } .back:hover { text-decoration: underline; }
   </style>
 </head>
 <body>
 <main>
+  <a class="back" href="./"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Back</a>
   <h1>Privacy policy</h1>
   <p class="soft">ISTQB Study · Last changed 25 December 2026</p>
 
@@ -45,7 +47,7 @@
   <h2>Contact</h2>
   <p>Write to <a href="mailto:istqb.tool.support@gmail.com">istqb.tool.support@gmail.com</a>. ISTQB Study is an independent project and is not run by ISTQB®.</p>
 
-  <p><a href="./">Back to ISTQB Study</a> · <a href="terms.html">Terms and conditions</a></p>
+  <p><a href="terms.html">Terms and conditions</a></p>
 </main>
 </body>
 </html>
