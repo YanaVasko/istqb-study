@@ -1038,7 +1038,7 @@ function Runner({quiz, notes, setNote, onFinish, onExit}) {
   const [confirm, setConfirm] = useState(null);
   const [calcOpen, setCalcOpen] = useState(false);
   const [calc, setCalc] = useState(EMPTY); // kept while the calculator is closed
-  const [noteOpen, setNoteOpen] = useState(null); // the question whose empty note is open
+  const [noteOpen, setNoteOpen] = useState({}); // by question: opened or closed with the button. Otherwise a note shows when it has text
   const noteRef = useRef(null);
   const ansRef = useRef(answers); ansRef.current = answers;
   const doneRef = useRef(false);
@@ -1046,11 +1046,11 @@ function Runner({quiz, notes, setNote, onFinish, onExit}) {
   useEffect(() => { if (!quiz.seconds) return; const t=setInterval(()=>setLeft(s=>{ if(s<=1){clearInterval(t); setTimeout(finish,0); return 0;} return s-1; }),1000); return ()=>clearInterval(t); }, []); // eslint-disable-line
   const area = useRef(null);
   useEffect(() => { area.current.scrollTop = 0; area.current.focus({preventScroll:true}); }, [idx]);
-  const openNote = () => { setNoteOpen(q.id); setTimeout(()=>{ noteRef.current?.focus({preventScroll:true}); noteRef.current?.scrollIntoView({block:"center"}); }, 0); };
+  const toggleNote = () => { setNoteOpen(o=>({...o, [q.id]:!noteShown})); if (!noteShown) setTimeout(()=>{ noteRef.current?.focus({preventScroll:true}); noteRef.current?.scrollIntoView({block:"center"}); }, 0); };
   const wheel = e => { area.current.scrollTop += e.deltaY; }; // the bars above and below scroll the question too
 
   const q = qs[idx], ua = answers[q.id]||[], isChecked = practice && checked[q.id];
-  const hasNote = !!notes[q.id];
+  const hasNote = !!notes[q.id], noteShown = noteOpen[q.id] ?? hasNote;
   const need = q.ans.length, answered = Object.keys(answers).filter(k=>answers[k]?.length).length;
   const pick = i => {
     if (isChecked) return;
@@ -1086,7 +1086,7 @@ function Runner({quiz, notes, setNote, onFinish, onExit}) {
         <div style={{marginTop:8}}><Bar pct={(idx+1)/qs.length*100} h={6} color="var(--band)"/></div>
         {!practice && <div className="tools">
           <button className="press" aria-pressed={calcOpen} onClick={()=>setCalcOpen(o=>!o)}><Icon name="calc" size={18}/>Calculator</button>
-          <button className="press" aria-pressed={hasNote} onClick={openNote}><Icon name="note" size={18}/>{hasNote ? "My note" : "Add note"}</button>
+          <button className="press" aria-pressed={noteShown} onClick={toggleNote}><Icon name="note" size={18}/>{hasNote ? "My note" : "Add note"}</button>
         </div>}
       </div>
 
@@ -1100,7 +1100,7 @@ function Runner({quiz, notes, setNote, onFinish, onExit}) {
         </div>
         {q.scenario && <div style={{...C.card, padding:14, fontSize:15, color:"var(--ink2)", marginBottom:14, borderLeft:"4px solid var(--brand)"}}><strong style={{color:"var(--ink)"}}>Scenario. </strong><QText text={q.scenario}/></div>}
         <div style={{marginBottom:8}}><QStem text={q.q} size={18}/></div>
-        {!practice && (hasNote || noteOpen===q.id) && <Note inputRef={noteRef} text={notes[q.id]||""} onChange={t=>{ setNoteOpen(q.id); setNote(q.id, t); }}/>}
+        {!practice && noteShown && <Note inputRef={noteRef} text={notes[q.id]||""} onChange={t=>{ setNoteOpen(o=>({...o, [q.id]:true})); setNote(q.id, t); }}/>}
         <SelectHint need={need} picked={isChecked ? undefined : ua.length}/>
         {q.opts.map((o,i)=> <Option key={i} i={i} text={o} multi={need>1} state={optState(i)} onClick={()=>pick(i)} disabled={isChecked}/>)}
         {isChecked && (<>
