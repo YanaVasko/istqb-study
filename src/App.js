@@ -79,28 +79,37 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 .home header{padding:calc(28px + env(safe-area-inset-top)) 16px 4px}
 .home header h1{font:700 32px/1.1 var(--disp);letter-spacing:-.02em}
 @media (hover:hover){.home .cards button:hover{transform:translateY(-3px);box-shadow:0 2px 4px rgba(16,34,58,.06),0 14px 32px rgba(16,34,58,.14)}}
-.theme-switch{position:absolute;z-index:5;top:calc(14px + env(safe-area-inset-top));right:16px;display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:0 16px;border-radius:22px;background:var(--card);color:var(--ink);box-shadow:var(--lift);font-size:14px;font-weight:600}
+.theme-switch{position:absolute;z-index:5;top:calc(14px + env(safe-area-inset-top));right:max(16px,calc(50% - 544px));display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:0 16px;border-radius:22px;background:var(--card);color:var(--ink);box-shadow:var(--lift);font-size:14px;font-weight:600}
 .to-welcome{display:inline-flex;align-items:center;gap:4px;min-height:44px;margin:-12px 0 4px -4px;color:var(--brand);font-size:15px;font-weight:600}
-.welcome{max-width:860px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column;justify-content:center;gap:32px;padding:calc(76px + env(safe-area-inset-top)) 16px calc(28px + env(safe-area-inset-bottom))}
-.intro{text-align:center}
-.intro h1{font:800 38px/1.08 var(--disp);letter-spacing:-.035em;text-wrap:balance}
-.intro h1 span{display:inline-block;animation:rise .7s cubic-bezier(.2,.8,.2,1) both}
-.intro p{margin:12px auto 0;max-width:30em;font-size:17px;line-height:1.5;color:var(--ink2);text-wrap:balance;animation:rise .7s .4s cubic-bezier(.2,.8,.2,1) both}.intro p span{display:block}
-.intro .go{animation:rise .7s .5s cubic-bezier(.2,.8,.2,1) both;display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:22px}.intro .go button{display:inline-flex;align-items:center;justify-content:center;gap:8px;width:auto!important;min-width:200px;padding:0 26px}
-.intro .go svg{transition:transform .2s ease}
-@media (hover:hover){.intro .go button:hover svg{transform:translateX(5px)}.map>button:hover img{transform:rotate(6deg) scale(1.04)}}
-.inside{animation:rise .8s .6s cubic-bezier(.2,.8,.2,1) both;display:grid;gap:22px;background:var(--card);border-radius:24px;box-shadow:var(--lift);padding:22px 20px}
-.inside ul{list-style:none;display:grid;gap:18px;align-content:center}
-.inside .tile{flex:none;width:42px;height:42px;border-radius:13px;display:flex;align-items:center;justify-content:center;background:var(--brand-soft);color:var(--brand)}
-.inside li{display:flex;gap:14px;align-items:center}.inside h2{font:700 17px/1.25 var(--disp)}.inside li p{margin-top:2px;font-size:14px;line-height:1.4;color:var(--ink2)}
+.front{max-width:1120px;margin:0 auto;min-height:100vh;display:grid;gap:14px;align-content:center;padding:calc(72px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom))}
+.front>*{min-width:0}.front-name{position:absolute;top:calc(22px + env(safe-area-inset-top));font:800 19px/28px var(--disp);letter-spacing:-.02em}
+.lead-tile{position:relative;overflow:hidden;border-radius:30px;background:#10223A;color:#fff;padding:36px 24px;display:flex;align-items:flex-end;min-height:330px;animation:rise .7s cubic-bezier(.2,.8,.2,1) both}
+:root[data-theme=dark] .lead-tile{background:#16304C}
+.lead-tile>div{position:relative}
+.lead-tile .backdrop{position:absolute;z-index:0;-webkit-mask:linear-gradient(205deg,#000 30%,transparent 58%);mask:linear-gradient(205deg,#000 30%,transparent 58%);color:#4FB3E8;opacity:.4!important}.lead-tile .backdrop.travel{opacity:1!important}.lead-tile .travel circle{fill:#FF9F85;r:9px}
+.lead-tile h1{font:800 40px/1.04 var(--disp);letter-spacing:-.04em;text-wrap:balance;max-width:11em}.lead-tile h1 span{display:inline-block;animation:rise .7s cubic-bezier(.2,.8,.2,1) both}
+.lead-tile p{margin-top:14px;font-size:16px;line-height:1.5;color:#C9D6E4}.lead-tile p span{display:block}
+.go{display:flex;flex-wrap:wrap;gap:10px;margin-top:24px}
+.go button{display:inline-flex;align-items:center;justify-content:center;gap:8px;width:auto!important;min-width:180px;padding:0 24px!important;background:#fff!important;color:#10223A!important}
+.go button+button{background:rgba(255,255,255,.14)!important;color:#fff!important}
+.go svg{transition:transform .2s ease}
+.front ul{list-style:none;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:14px}
+.front li{grid-column:span 3;display:flex;flex-direction:column;justify-content:space-between;gap:26px;min-height:150px;padding:18px;border-radius:26px;background:var(--band);color:var(--band-ink);animation:rise .7s cubic-bezier(.2,.8,.2,1) both;transition:translate .25s ease}
+.front li:nth-child(5){grid-column:span 6;min-height:0}
+.front li svg{transition:rotate .3s ease,scale .3s ease}
+.front h2{font:700 18px/1.2 var(--disp);letter-spacing:-.015em}.front li p{margin-top:5px;font-size:14px;line-height:1.4}
+@media (hover:hover){.go button:hover svg{transform:translateX(5px)}.front li:hover{translate:0 -5px}.front li:hover svg{rotate:-8deg;scale:1.15}.map>button:hover img{transform:rotate(6deg) scale(1.04)}}
+.front .map{background:var(--card);border-radius:30px;box-shadow:var(--lift);padding:22px 16px;display:flex;flex-direction:column;justify-content:center;animation:rise .7s .15s cubic-bezier(.2,.8,.2,1) both}
+.front .map>span{display:block}
+@media (max-width:599px){.front .map{order:3}.go button{width:100%!important}}
+@media (min-width:600px){.front{grid-template-columns:minmax(0,1fr) 270px}.front-name,.front ul{grid-column:1/-1}.lead-tile{padding:36px;min-height:360px}
+  .front ul[data-count="5"] li{grid-column:span 2}.front ul[data-count="5"] li:nth-child(n+4){grid-column:span 3}}
 .map{text-align:center;font-size:13px;color:var(--ink2)}
 .map>button{display:block;width:210px;margin:0 auto 8px;cursor:zoom-in;border-radius:20px}.map img{display:block;width:100%;height:auto;transition:transform .5s cubic-bezier(.2,.8,.2,1)}.map>button{animation:wheel 1.3s .7s cubic-bezier(.2,.8,.2,1) both}
 .map a{color:var(--brand);font-weight:600}
 .zoom{position:fixed;inset:0;z-index:60;overflow:auto;background:var(--bg);display:grid;padding:16px;animation:fade .2s}
 .zoom img{display:block;width:max(700px,min(94vw,92vh));max-width:none;height:auto;margin:auto;cursor:zoom-out}
 .zoom button{position:fixed;top:calc(12px + env(safe-area-inset-top));right:12px;width:44px;height:44px;border-radius:22px;background:var(--btn);color:var(--btn-ink);display:flex;align-items:center;justify-content:center}
-@media (max-width:419px){.intro h1{font-size:33px}.intro .go button{width:100%!important}}
-@media (min-width:600px){.inside{grid-template-columns:minmax(0,1fr) 250px;gap:28px;padding:26px 28px;align-items:center}.map>button{width:250px}}
 .hero{display:grid;gap:14px}.hero>*{min-width:0}
 .quick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .quick button{display:grid;gap:2px;align-content:start;text-align:left;background:var(--card);color:var(--ink);border-radius:16px;padding:10px;font-size:13px;line-height:1.3}
@@ -150,8 +159,8 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
   .shell{max-width:1240px;--top:60px;padding-top:60px}
   .shell-main{padding-bottom:48px}
   .home{max-width:1240px}
-  .intro h1{font-size:54px}.intro p{font-size:18px}
-  .inside{grid-template-columns:minmax(0,1fr) 300px;gap:44px;padding:32px 40px}.map>button{width:300px}
+  .front{grid-template-columns:minmax(0,1fr) 340px}.lead-tile{padding:48px;min-height:420px}.lead-tile h1{font-size:62px}.lead-tile p{font-size:18px}.map>button{width:280px}
+  .front ul{grid-template-columns:repeat(4,minmax(0,1fr))}.front ul[data-count="5"]{grid-template-columns:repeat(5,minmax(0,1fr))}.front ul li:nth-child(n),.front ul[data-count="5"] li:nth-child(n){grid-column:auto;min-height:170px}
   .home .cards{grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;padding:24px 16px}
   .home .cards button{flex-direction:column}
   .home .cover{width:100%;height:150px}.home .cover svg{width:214px;left:calc(50% - 107px)}
@@ -544,7 +553,7 @@ export default function App() {
 
   const shared = body => <CourseContext.Provider value={course}><AIProvider value={{...chat, open:setAbout}}>{body}<AskSheet about={about} onClose={()=>setAbout(null)}/></AIProvider></CourseContext.Provider>;
   const themeSwitch = <ThemeSwitch theme={st.theme} setTheme={theme=>up(()=>({theme}))}/>;
-  if (welcome) return <><Backdrop/><Travellers/>{themeSwitch}<Welcome current={isStarted(allProgress[course.id]) ? course : null} onContinue={()=>enter(course.id)} onCourses={()=>setWelcome(false)}/></>;
+  if (welcome) return <>{themeSwitch}<Welcome current={isStarted(allProgress[course.id]) ? course : null} onContinue={()=>enter(course.id)} onCourses={()=>setWelcome(false)}/></>;
   if (home) return <><Backdrop/><Travellers/>{themeSwitch}<Home progress={allProgress} onPick={enter} onWelcome={()=>setWelcome(true)}/></>;
   if (quiz) return shared(<QuizFlow key={quiz.key} quiz={quiz} notes={st.notes} setNote={setNote} onDone={onQuizDone} onClose={()=>setQuiz(null)} onRetry={()=>setQuiz({...quiz, key:Date.now(), questions:quiz.reshuffle?shuffle(quiz.questions):quiz.questions})}/>);
 
@@ -622,7 +631,7 @@ function CertificationMap() {
       <button onClick={()=>setOpen(true)} aria-label="Make the picture bigger">
         <img src={src} width="752" height="804" alt="Map of ISTQB certifications. Foundation is in the centre. Around it are Core Advanced, Core Expert, Testing Specialist, Supporting Skills, Alliances and Add-On Certification."/>
       </button>
-      Click to enlarge. Source: <a href="https://istqb.org/" target="_blank" rel="noopener noreferrer">istqb.org</a>
+      <span>Click to enlarge. Source: <a href="https://istqb.org/" target="_blank" rel="noopener noreferrer">istqb.org</a></span>
       {open && <div ref={view} className="zoom" role="dialog" aria-modal="true" aria-label="All ISTQB certifications" onClick={()=>setOpen(false)}>
         <img src={src} width="752" height="804" alt=""/>
         <button ref={closeBtn} aria-label="Close"><Icon name="close" size={22}/></button>
@@ -639,25 +648,28 @@ const FEATURES = [
   ["target", "Fix your weak spots", "Repeat the questions you got wrong"],
 ];
 /* Ask AI runs on the learner's own Claude account, which only works when the app is open in Claude */
+const TILE_TONES = ["coral", "sky", "violet", "teal", "rose"];
 const AI_FEATURE = ["ask", "Get more help from AI", "Connect your Claude account and ask for a fuller explanation"];
 function Welcome({current, onContinue, onCourses}) {
   const [ai, setAi] = useState(aiCanRun);
   useEffect(() => { setAi(aiCanRun()); }, []);
   const features = ai ? [...FEATURES, AI_FEATURE] : FEATURES;
   return (
-    <main className="welcome">
-      <div className="intro">
-        <h1>{"Prepare for ISTQB, all in one place".split(" ").map((w,i) => <Fragment key={i}><span style={{animationDelay:`${i*60}ms`}}>{w}</span>{" "}</Fragment>)}</h1>
-        <p><span>Everything you need for your ISTQB certification</span><span>Pick a course and study at your own pace</span></p>
-        <div className="go">
-          {current && <Btn onClick={onContinue}>Continue {current.name}<Icon name="chev" size={18}/></Btn>}
-          <Btn kind={current ? "secondary" : "primary"} onClick={onCourses}>Choose a course{!current && <Icon name="chev" size={18}/>}</Btn>
+    <main className="front">
+      <span className="front-name">ISTQB Study</span>
+      <section className="lead-tile">
+        <Backdrop/><Travellers/>
+        <div>
+          <h1>{"Prepare for ISTQB, all in one place".split(" ").map((w,i) => <Fragment key={i}><span style={{animationDelay:`${i*60}ms`}}>{w}</span>{" "}</Fragment>)}</h1>
+          <p><span>Everything you need for your ISTQB certification</span><span>Pick a course and study at your own pace</span></p>
+          <div className="go">
+            {current && <Btn onClick={onContinue}>Continue {current.name}<Icon name="chev" size={18}/></Btn>}
+            <Btn kind={current ? "secondary" : "primary"} onClick={onCourses}>Choose a course{!current && <Icon name="chev" size={18}/>}</Btn>
+          </div>
         </div>
-      </div>
-      <div className="inside">
-        <ul>{features.map(([icon,title,text]) => <li key={title}><span className="tile"><Icon name={icon} size={22}/></span><div><h2>{title}</h2><p>{text}</p></div></li>)}</ul>
-        <CertificationMap/>
-      </div>
+      </section>
+      <CertificationMap/>
+      <ul data-count={features.length}>{features.map(([icon,title,text],i) => <li key={title} data-tone={TILE_TONES[i]} style={{animationDelay:`${300+i*90}ms`}}><Icon name={icon} size={30}/><div><h2>{title}</h2><p>{text}</p></div></li>)}</ul>
     </main>
   );
 }
