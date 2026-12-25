@@ -1,70 +1,123 @@
-# Getting Started with Create React App
+# ISTQB Study
 
-This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
+A free web app that makes studying for ISTQB® software testing certifications easier. It brings the syllabus, official sample exams, short quizzes, formulas and a glossary together in one place.
 
-## Available Scripts
+**Open the app: [istqb-certification-tool.vercel.app](https://istqb-certification-tool.vercel.app)**
 
-In the project directory, you can run:
+No account is needed. It works on computers and phones, in light and dark mode.
 
-### `npm start`
+![Welcome page of ISTQB Study](docs/welcome.jpg)
 
-Runs the app in the development mode.\
-Open [http://localhost:3000](http://localhost:3000) to view it in your browser.
+## Courses
 
-The page will reload when you make changes.\
-You may also see any lint errors in the console.
+| Course | Syllabus | Official sample exams | Formulas |
+|---|---|---|---|
+| Foundation Level | CTFL v4.0 | A, B, C, D | Yes |
+| Advanced Level Test Management | CTAL-TM v3.0 | A, B | Yes |
+| Advanced Level Test Analyst | CTAL-TA v4.0 | A | Yes |
+| Testing with Generative AI | CT-GenAI v1.1 | A | None in the syllabus |
+| AI Testing | CT-AI v2.0 | A | Yes |
 
-### `npm test`
+Each course keeps its own progress, scores and notes. More courses will be added.
 
-Launches the test runner in the interactive watch mode.\
-See the section about [running tests](https://facebook.github.io/create-react-app/docs/running-tests) for more information.
+## Features
 
-### `npm run build`
+### Learn
 
-Builds the app for production to the `build` folder.\
-It correctly bundles React in production mode and optimizes the build for the best performance.
+- Read the syllabus topic by topic, with the learning objectives for each section
+- Switch to a shorter summary of any section
+- Mark topics as read and bookmark where you stopped
+- See the keywords of each chapter and open them in the glossary
 
-The build is minified and the filenames include the hashes.\
-Your app is ready to be deployed!
+### Sample exams
 
-See the section about [deployment](https://facebook.github.io/create-react-app/docs/deployment) for more information.
+- Take the official ISTQB sample exams with a timer, like the real exam, or without a time limit
+- Flag questions to come back to them later
+- Open the list of all questions to see which are answered, flagged or have a note, and jump to any of them
+- Use the built-in calculator, which you can drag around the screen
+- Write a note for any question, and hide or show it with one click
+- See your score, the pass mark and your result for each topic when you finish
+- Review your answers with the official ISTQB rationale and a short study note
 
-### `npm run eject`
+![Timed exam with the calculator open](docs/exam.jpg)
 
-**Note: this is a one-way operation. Once you `eject`, you can't go back!**
+### Short practice
 
-If you aren't satisfied with the build tool and configuration choices, you can `eject` at any time. This command will remove the single build dependency from your project.
+- **Daily quiz:** 12 mixed questions, including some you got wrong before
+- **Quick quiz:** 20 questions in 30 minutes
+- **My mistakes:** the questions you got wrong, saved so you can repeat them
+- **Questions by section:** quizzes with an explanation after each answer
 
-Instead, it will copy all the configuration files and the transitive dependencies (webpack, Babel, ESLint, etc) right into your project so you have full control over them. All of the commands except `eject` will still work, but they will point to the copied scripts so you can tweak them. At this point you're on your own.
+### Formulas and glossary
 
-You don't have to ever use `eject`. The curated feature set is suitable for small and middle deployments, and you shouldn't feel obligated to use this feature. However we understand that this tool wouldn't be useful if you couldn't customize it when you are ready for it.
+- Formulas with the meaning of each variable, a worked example and the sample exam questions that use them
+- A searchable glossary of the key terms
 
-## Learn More
+![Formula with a worked example](docs/formulas.jpg)
 
-You can learn more in the [Create React App documentation](https://facebook.github.io/create-react-app/docs/getting-started).
+### Exam information
 
-To learn React, check out the [React documentation](https://reactjs.org/).
+- Number of questions, pass mark and duration of each exam
+- Recommended study time per chapter
+- Cognitive levels (K-levels) and sources
 
-### Code Splitting
+### AI help (coming soon on the website)
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/code-splitting](https://facebook.github.io/create-react-app/docs/code-splitting)
+Ask for a fuller explanation of a topic or question. This currently works only in the version of the app that runs inside Claude. On the website, the Ask AI buttons are visible but don't give answers yet.
 
-### Analyzing the Bundle Size
+## Your data
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size](https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size)
+Progress, scores and notes are saved only in your browser. They don't move to other devices, and clearing your browser data deletes them. You can also reset a course in the More tab.
 
-### Making a Progressive Web App
+## Run it on your computer
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app](https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app)
+You need [Node.js](https://nodejs.org) and npm.
 
-### Advanced Configuration
+```bash
+git clone https://github.com/YanaVasko/istqb-study.git
+cd istqb-study
+npm install
+npm start
+```
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/advanced-configuration](https://facebook.github.io/create-react-app/docs/advanced-configuration)
+The app opens at [http://localhost:3000](http://localhost:3000). To create a production version in the `build` folder, run `npm run build`.
 
-### Deployment
+The website is hosted on Vercel, which publishes every change to the `main` branch.
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/deployment](https://facebook.github.io/create-react-app/docs/deployment)
+## Project structure
 
-### `npm run build` fails to minify
+```
+public/               Icons, page template and syllabus figures
+docs/                 Pictures used in this README
+src/
+  App.js              Screens, styles and saved progress
+  ai.js               AI help
+  calc.js             Calculator
+  courses/
+    index.js          List of courses
+    build.js          Prepares the course data for the screens
+    ctfl/             One folder per course
+      index.js        Course details, exam facts and sources
+      syllabus.js     Syllabus text and summaries
+      official.js     Official sample exam questions
+      notes.js        Study notes for the official questions
+      sectionQuestions*.js   Extra practice questions
+      formulas.js     Formulas with examples
+      glossary.js     Key terms
+```
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify](https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify)
+The app is built with React 18 and Create React App.
+
+### Add a course
+
+1. Create a folder in `src/courses` with the same files as an existing course.
+2. Add the course to the list in `src/courses/index.js`.
+3. Never change the `id` of a published course, because saved progress depends on it.
+
+## Sources and copyright
+
+The syllabus content and the official sample exams, including their answers and rationales, are © International Software Testing Qualifications Board (ISTQB®) and their authors. They are used here for non-commercial study. The exact versions are listed in the More tab of each course.
+
+The summaries, study notes, section questions and formula examples were written for this app with the help of AI. They are not ISTQB material and may contain mistakes, so check important points in the [official syllabus](https://istqb.org).
+
+This is an independent project. It is not affiliated with or endorsed by ISTQB®.
