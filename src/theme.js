@@ -54,6 +54,8 @@ ${V} .home-page .shapes i:nth-child(2){width:306px;height:306px;right:-126px;top
 ${V} .home-page .shapes i:nth-child(3){width:282px;height:282px;right:-132px;top:-228px}
 ${V} .home-page .shapes i:nth-child(4){display:none}
 ${V} .home header{padding-top:calc(84px + env(safe-area-inset-top))}
+/* The page ends in blue on phones */
+@media (max-width:899px){${V} .welcome .legal a{color:#fff}}
 @media (max-width:419px){${V} .intro h1{font-size:34px}}
 /* On phones the title of each tab stays at the top. On Learn the three shortcuts below it scroll away */
 @media (max-width:899px) and (min-height:480px){
