@@ -480,11 +480,18 @@ function ThemeSwitch({theme, setTheme}) {
 
 /* ═════════════ Account ═════════════ */
 const PRIVACY = `${process.env.PUBLIC_URL}/privacy.html`, TERMS = `${process.env.PUBLIC_URL}/terms.html`;
-const Legal = () => <p className="legal"><a href={TERMS} target="_blank" rel="noopener noreferrer">Terms and conditions</a><a href={PRIVACY} target="_blank" rel="noopener noreferrer">Privacy policy</a></p>;
+/* The page to open first. The Back link on the terms and privacy pages uses "?open=more" to return to the More tab */
+const OPEN_MORE = "?open=more";
+const opensMore = window.location.search===OPEN_MORE;
+const Legal = ({from=""}) => {
+  // The browser's own back button returns to the same place
+  const keep = () => { if (from) window.history.replaceState(null, "", OPEN_MORE); };
+  return <p className="legal"><a href={`${TERMS}${from}`} onClick={keep}>Terms and conditions</a><a href={`${PRIVACY}${from}`} onClick={keep}>Privacy policy</a></p>;
+};
 function Field({label, hint, ...rest}) {
   return <label className="field"><span>{label}</span><input {...rest}/>{hint && <small>{hint}</small>}</label>;
 }
-function SignInForm({account, onDone}) {
+function SignInForm({account, onDone, from}) {
   const [mode, setMode] = useState("in"); // in, up or reset
   const [email, setEmail] = useState(""), [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false), [error, setError] = useState(""), [sent, setSent] = useState(false);
@@ -510,7 +517,7 @@ function SignInForm({account, onDone}) {
       <Btn type="submit" disabled={busy}>{busy ? "One moment" : mode==="reset" ? "Send the link" : mode==="up" ? "Create account" : "Sign in"}</Btn>
       {mode==="in" && <button type="button" onClick={()=>change("reset")} className="textlink">Forgot your password?</button>}
       {mode==="reset" && <button type="button" onClick={()=>change("in")} className="textlink">Back to sign in</button>}
-      {mode==="up" && <p style={{...C.small, textAlign:"center", marginTop:12}}>By creating an account you accept the <a href={TERMS} target="_blank" rel="noopener noreferrer">terms</a>. The <a href={PRIVACY} target="_blank" rel="noopener noreferrer">privacy policy</a> says how we store your email and progress.</p>}
+      {mode==="up" && <p style={{...C.small, textAlign:"center", marginTop:12}}>By creating an account you accept the <a href={`${TERMS}${from}`} target="_blank" rel="noopener noreferrer">terms</a>. The <a href={`${PRIVACY}${from}`} target="_blank" rel="noopener noreferrer">privacy policy</a> says how we store your email and progress.</p>}
     </form>
   );
 }
@@ -527,7 +534,7 @@ function useSignOut(account, onDone) {
     <Confirm open={ask==="force"} title="Your progress isn’t saved" text="We couldn’t reach your account. If you sign out now, you lose the latest changes on this device." ok="Sign out" danger onCancel={()=>setAsk(null)} onOk={()=>leave(true)}/>
   </>};
 }
-function SignedIn({account, onClose}) {
+function SignedIn({account, onClose, from}) {
   const out = useSignOut(account, onClose);
   const [deleting, setDeleting] = useState(false), [password, setPassword] = useState(""), [error, setError] = useState(""), [busy, setBusy] = useState(false);
   const remove = async e => {
@@ -550,18 +557,18 @@ function SignedIn({account, onClose}) {
     {account.status==="failed" && <Btn kind="secondary" style={{marginBottom:10}} onClick={account.sync}>Try again</Btn>}
     <Btn kind="secondary" style={{marginBottom:10}} disabled={busy || out.busy} onClick={out.start}>Sign out</Btn>
     <Btn kind="plain" onClick={()=>setDeleting(true)}><span style={{color:"var(--bad)"}}>Delete account</span></Btn>
-    <p style={{...C.small, textAlign:"center", marginTop:12}}><a href={PRIVACY} target="_blank" rel="noopener noreferrer">Privacy</a></p>
+    <p style={{...C.small, textAlign:"center", marginTop:12}}><a href={`${PRIVACY}${from}`} target="_blank" rel="noopener noreferrer">Privacy</a></p>
     {out.dialogs}
   </>);
 }
-function AccountSheet({open, account, onClose, onEnter}) {
+function AccountSheet({open, account, onClose, onEnter, from}) {
   const [form, setForm] = useState(!account.user); // keep showing the form until signing in is complete
   useEffect(() => { if (!open) setForm(!account.user); }, [open, account.user]);
   if (!hasAccounts) return null;
   return <Sheet open={open} onClose={onClose} title={account.user && !form ? "Your account" : "Sign in"}>
-    {account.user && !form ? <SignedIn account={account} onClose={onClose}/>
+    {account.user && !form ? <SignedIn account={account} onClose={onClose} from={from}/>
       : account.waiting && account.status!=="failed" ? <p role="status" style={{textAlign:"center", padding:"20px 0"}}>Signing you in</p>
-      : <SignInForm account={account} onDone={onEnter}/>}
+      : <SignInForm account={account} onDone={onEnter} from={from}/>}
   </Sheet>;
 }
 
@@ -570,9 +577,9 @@ export default function App() {
   const [st, up, course, allProgress, openCourse, account] = useAppState();
   const [accountOpen, setAccountOpen] = useState(false);
   const [hello, setHello] = useState(""); // a short greeting after signing in
-  const [welcome, setWelcome] = useState(true); // the front page, shown each time the app opens
-  const [home, setHome] = useState(true); // the page where the learner chooses a course
-  const [tab, setTab] = useState("learn");
+  const [welcome, setWelcome] = useState(!opensMore); // the front page, shown each time the app opens
+  const [home, setHome] = useState(!opensMore); // the page where the learner chooses a course
+  const [tab, setTab] = useState(opensMore ? "more" : "learn");
   const [quiz, setQuiz] = useState(null); // {title, questions, mode, seconds, setId, kind}
   const [sheet, setSheet] = useState(null);
   const [learnNav, setLearnNav] = useState(null);
@@ -597,6 +604,8 @@ export default function App() {
   useEffect(() => { if (!hello) return; const t = setTimeout(()=>setHello(""), 6000); return () => clearTimeout(t); }, [hello]);
   const afterSignIn = isNew => { setAccountOpen(false); setHome(true); setWelcome(true); setHello(isNew ? "Welcome! Your account is ready" : "Welcome back! You’re signed in"); };
 
+  useEffect(() => { if (opensMore) window.history.replaceState(null, "", window.location.pathname); }, []);
+
   const start = q => setQuiz(q);
   const chooseMode = set => setSheet(set);
   const setNote = (id, text) => up(p => { const {[id]:_, ...rest} = p.notes; return {notes:text ? {...rest, [id]:text} : rest}; });
@@ -616,7 +625,7 @@ export default function App() {
     });
   };
 
-  const accountSheet = <AccountSheet open={accountOpen} account={account} onClose={()=>setAccountOpen(false)} onEnter={afterSignIn}/>;
+  const accountSheet = <AccountSheet from={welcome ? "" : "?from=more"} open={accountOpen} account={account} onClose={()=>setAccountOpen(false)} onEnter={afterSignIn}/>;
   const showsProgress = !hasAccounts || !!account.user || account.waiting;
   const seen = showsProgress ? st : {...st, read:{}, scores:{}, daily:{}, bookmark:null}; // what the screens may show
   const shared = body => <CourseContext.Provider value={course}><ProgressContext.Provider value={showsProgress}><AIProvider value={{...chat, open:setAbout}}>{body}<AskSheet about={about} onClose={()=>setAbout(null)}/>{accountSheet}</AIProvider></ProgressContext.Provider></CourseContext.Provider>;
@@ -1266,7 +1275,7 @@ function Glossary({view, setView, jump, onBack}) {
   const [open, setOpen] = useState(()=>jump ? {[jump.term[0].toUpperCase()]:true} : {});
   const target = useRef(null);
   useEffect(() => { if (jump) setTimeout(()=>target.current?.scrollIntoView({block:"center"}), 60); }, [jump]);
-  const list = useMemo(() => { const s=q.trim().toLowerCase(); return terms.filter(g=>!s||g.term.toLowerCase().includes(s)||g.def.toLowerCase().includes(s)||g.aka?.some(a=>a.toLowerCase().includes(s))).sort((a,b)=>a.term.localeCompare(b.term)); }, [q, terms]);
+  const list = useMemo(() => { const s=q.trim().toLowerCase(); return terms.filter(g=>!s||g.term.toLowerCase().includes(s)).sort((a,b)=>a.term.localeCompare(b.term)); }, [q, terms]);
   const groups = list.reduce((a,g)=>{ const l=g.term[0].toUpperCase(); (a[l]=a[l]||[]).push(g); return a; },{});
   const searching = !!q.trim();
   return (
@@ -1277,7 +1286,7 @@ function Glossary({view, setView, jump, onBack}) {
         {jump && <button onClick={onBack} style={{display:"flex", alignItems:"center", minHeight:44, color:"var(--brand)", fontSize:16, fontWeight:600}}><Icon name="back" size={20}/>Back to {jump.from.sec} keywords</button>}
         <label style={{display:"flex", alignItems:"center", gap:8, background:"var(--card2)", borderRadius:"calc(var(--rk, 1) * 12px)", padding:"0 12px", minHeight:44}}>
           <Icon name="search" size={18} color="var(--ink3)"/>
-          <input value={q} onChange={e=>setQ(e.target.value)} placeholder="Search terms and definitions" aria-label="Search glossary" style={{flex:1, border:0, background:"none", fontSize:16, outline:"none", minHeight:44}}/>
+          <input value={q} onChange={e=>setQ(e.target.value)} placeholder="Search terms" aria-label="Search glossary" style={{flex:1, border:0, background:"none", fontSize:16, outline:"none", minHeight:44}}/>
           {q && <button onClick={()=>setQ("")} aria-label="Clear search" style={{color:"var(--ink3)"}}><Icon name="close" size={16}/></button>}
         </label>
       </div>
@@ -1474,7 +1483,7 @@ function More({st, up, account, openAccount}) {
           <Row title={<span style={{color:"var(--bad)"}}>Reset progress</span>} sub={`Scores, mistakes, notes and reading progress for ${course.name}`} onClick={()=>setReset(true)} last={!account.user} chevron={false}/>
           {account.user && <Row title={out.busy ? "Signing out" : "Sign out"} sub={out.error ? <span role="alert" style={{color:"var(--bad)"}}>{out.error}</span> : account.user.email} onClick={out.busy ? undefined : out.start} last chevron={false}/>}
         </Group>
-        <Legal/>
+        <Legal from="?from=more"/>
         </div>
         </div>
       </div>
