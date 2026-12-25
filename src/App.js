@@ -84,6 +84,8 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 .intro .go svg{transition:transform .2s ease}
 @media (hover:hover){.intro .go button:hover svg{transform:translateX(5px)}}
 .inside{animation:rise .8s .6s cubic-bezier(.2,.8,.2,1) both;display:grid;gap:22px;background:var(--card);border-radius:24px;box-shadow:var(--lift);padding:22px 20px}
+.legal{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 22px;margin:20px 0 8px;font-size:14px}.legal a{color:var(--ink2);padding:8px 0;text-underline-offset:3px}
+.welcome .legal{position:relative;margin:14px 0 18px}
 .inside ul{list-style:none;display:grid;gap:18px;align-content:center}
 .inside .tile{flex:none;width:42px;height:42px;border-radius:13px;display:flex;align-items:center;justify-content:center;background:var(--brand-soft);color:var(--brand)}
 .inside li{display:flex;gap:14px;align-items:center;font:700 17px/1.25 var(--disp)}
@@ -399,7 +401,7 @@ function Row({title, sub, left, right, onClick, last, chevron=!!onClick}) {
 function Segmented({value, onChange, options}) {
   return (
     <div role="tablist" style={{display:"flex", background:"var(--card2)", borderRadius:"calc(var(--rk, 1) * 10px)", padding:3, gap:3}}>
-      {options.map(([v,l]) => <button key={v} role="tab" aria-selected={value===v} onClick={()=>onChange(v)} style={{flex:1, minHeight:36, borderRadius:"calc(var(--rk, 1) * 8px)", fontSize:14, fontWeight:600, background:value===v?"var(--card)":"transparent", color:value===v?"var(--ink)":"var(--ink2)", boxShadow:value===v?"0 1px 3px rgba(0,0,0,.12)":"none", transition:"background .2s"}}>{l}</button>)}
+      {options.map(([v,l]) => <button key={v} type="button" role="tab" aria-selected={value===v} onClick={()=>onChange(v)} style={{flex:1, minHeight:36, borderRadius:"calc(var(--rk, 1) * 8px)", fontSize:14, fontWeight:600, background:value===v?"var(--card)":"transparent", color:value===v?"var(--ink)":"var(--ink2)", boxShadow:value===v?"0 1px 3px rgba(0,0,0,.12)":"none", transition:"background .2s"}}>{l}</button>)}
     </div>
   );
 }
@@ -473,7 +475,8 @@ function ThemeSwitch({theme, setTheme}) {
 }
 
 /* ═════════════ Account ═════════════ */
-const PRIVACY = `${process.env.PUBLIC_URL}/privacy.html`;
+const PRIVACY = `${process.env.PUBLIC_URL}/privacy.html`, TERMS = `${process.env.PUBLIC_URL}/terms.html`;
+const Legal = () => <p className="legal"><a href={TERMS} target="_blank" rel="noopener noreferrer">Terms and conditions</a><a href={PRIVACY} target="_blank" rel="noopener noreferrer">Privacy policy</a></p>;
 function Field({label, hint, ...rest}) {
   return <label className="field"><span>{label}</span><input {...rest}/>{hint && <small>{hint}</small>}</label>;
 }
@@ -503,7 +506,7 @@ function SignInForm({account, onDone}) {
       <Btn type="submit" disabled={busy}>{busy ? "One moment" : mode==="reset" ? "Send the link" : mode==="up" ? "Create account" : "Sign in"}</Btn>
       {mode==="in" && <button type="button" onClick={()=>change("reset")} className="textlink">Forgot your password?</button>}
       {mode==="reset" && <button type="button" onClick={()=>change("in")} className="textlink">Back to sign in</button>}
-      {mode==="up" && <p style={{...C.small, textAlign:"center", marginTop:12}}>By creating an account you accept that we store your email and progress as described on the <a href={PRIVACY} target="_blank" rel="noopener noreferrer">privacy page</a>.</p>}
+      {mode==="up" && <p style={{...C.small, textAlign:"center", marginTop:12}}>By creating an account you accept the <a href={TERMS} target="_blank" rel="noopener noreferrer">terms</a>. The <a href={PRIVACY} target="_blank" rel="noopener noreferrer">privacy policy</a> says how we store your email and progress.</p>}
     </form>
   );
 }
@@ -694,6 +697,7 @@ function Welcome({current, onContinue, onCourses}) {
       <div className="inside">
         <ul>{FEATURES.map(([icon,title]) => <li key={title}><span className="tile"><Icon name={icon} size={22}/></span>{title}</li>)}</ul>
       </div>
+      <Legal/>
     </main>
   );
 }
@@ -1462,6 +1466,7 @@ function More({st, up, account, openAccount}) {
           <Row title={<span style={{color:"var(--bad)"}}>Reset progress</span>} sub={`Scores, mistakes, notes and reading progress for ${course.name}`} onClick={()=>setReset(true)} last={!account.user} chevron={false}/>
           {account.user && <Row title={out.busy ? "Signing out" : "Sign out"} sub={out.error ? <span role="alert" style={{color:"var(--bad)"}}>{out.error}</span> : account.user.email} onClick={out.busy ? undefined : out.start} last chevron={false}/>}
         </Group>
+        <Legal/>
         </div>
         </div>
       </div>

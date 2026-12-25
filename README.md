@@ -104,7 +104,7 @@ Accounts use the free plan of [Firebase](https://firebase.google.com). Until it 
 1. Create a Firebase project, and turn on **Email/Password** in Authentication.
 2. Create a Firestore database (Standard edition) and publish the rules in `firestore.rules`.
 3. Register a web app in the project settings and copy its configuration into `src/firebaseConfig.js`. These values are public by design. The rules protect the data.
-4. Write your contact address in `public/privacy.html`.
+4. Write your contact address in `public/privacy.html` and `public/terms.html`.
 
 ## Project structure
 
