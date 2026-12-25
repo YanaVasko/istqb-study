@@ -2,7 +2,7 @@ import { Fragment, useState, useEffect, useRef, useMemo, createContext, useConte
 import { COURSES } from "./courses";
 import { AIProvider, useAI, useChats, topicAbout, questionAbout, aiCanRun, copyText } from "./ai";
 import { useInstall } from "./install";
-import { LOOKS, Scene, Shapes } from "./looks";
+import { THEME, Scene, Shapes } from "./theme";
 import { useAccount, hasAccounts, messageFor } from "./account";
 import { EMPTY, display, press } from "./calc";
 
@@ -29,25 +29,8 @@ const CSS = `
   --c1:#6CC4F2; --c1s:#17405F; --c2:#4FCFC0; --c2s:#12403D; --c3:#FF9C66; --c3s:#472A1B; --c4:#B9A2F5; --c4s:#33275A; --c5:#F58FBB; --c5s:#4A2036; --c6:#C5D05A; --c6s:#363B14; --c7:#A3B4F7; --c7s:#26315F;
   --tab:#0B1726; color-scheme:dark;
 }
-/* Each course has its own colour. The attribute is set on the page, and on the course cards of the start page */
-[data-tone=coral]{--band:#FF9F85;--line:#E9755A;--bg:#FCF0EC}
-[data-tone=violet]{--band:#B8A1F7;--line:#9576EA;--bg:#F2EEFC}
-[data-tone=sky]{--band:#4FB3E8;--line:#4FB3E8;--bg:#EAF3FA}
-[data-tone=teal]{--band:#4CC9A8;--line:#2FAE8D;--bg:#EAF7F3}
-[data-tone=rose]{--band:#F593B8;--line:#E0709B;--bg:#FCEEF4}
-:root[data-theme=dark][data-tone=coral],:root[data-theme=dark] [data-tone=coral]{--band:#8A3D2A;--line:#B8614B;--bg:#0B1726}
-:root[data-theme=dark][data-tone=violet],:root[data-theme=dark] [data-tone=violet]{--band:#55409E;--line:#7C66CC;--bg:#0B1726}
-:root[data-theme=dark][data-tone=sky],:root[data-theme=dark] [data-tone=sky]{--band:#12547F;--line:#2C6E99;--bg:#0B1726}
-:root[data-theme=dark][data-tone=teal],:root[data-theme=dark] [data-tone=teal]{--band:#12604F;--line:#2C8A74;--bg:#0B1726}
-:root[data-theme=dark][data-tone=rose],:root[data-theme=dark] [data-tone=rose]{--band:#863356;--line:#B4567E;--bg:#0B1726}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 html{background:var(--bg)}
-.backdrop{position:fixed;inset:0;z-index:-1;width:100%;height:100%;color:var(--line);opacity:.3;pointer-events:none}
-:root[data-theme=dark] .backdrop{opacity:.38}
-.backdrop.travel,:root[data-theme=dark] .backdrop.travel{opacity:1}
-.travel circle{fill:var(--band);opacity:0;offset-rotate:0deg;animation:travel 7s cubic-bezier(.45,0,.55,1) infinite}
-:root[data-theme=dark] .travel circle{fill:#4FB3E8}
-@keyframes travel{0%{offset-distance:0%;opacity:0}8%{opacity:1}42%{opacity:1}50%,100%{offset-distance:100%;opacity:0}}
 @keyframes rise{from{opacity:0;transform:translateY(26px)}}
 body{font-family:var(--font);color:var(--ink);font-size:16px;line-height:1.45;-webkit-font-smoothing:antialiased}
 button,input,textarea{font-family:inherit;font-size:inherit;color:inherit}
@@ -66,12 +49,11 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 .app-name{display:none}
 /* The colour band reaches both window edges, whatever the width of its column */
 .band{background:var(--band);color:var(--band-ink);box-shadow:0 0 0 100vmax var(--band);clip-path:inset(0 -100vmax);padding:calc(14px + env(safe-area-inset-top)) 16px 14px;margin-bottom:8px;position:relative}
-.band>*{position:relative}.band>.band-art{position:absolute;right:0;top:0;height:100%;width:min(62%,460px);opacity:.16}
+.band>*{position:relative}
 .band h1{font:700 26px/1.15 var(--disp);letter-spacing:-.015em}
 .band-row{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 14px}
 .band .kick{font-size:14px;font-weight:550}
 @media (max-width:359px){.band h1{font-size:22px}}
-@media (max-width:899px){.band>.band-art{opacity:.1}}
 @media (max-width:429px){.tabbar button{min-width:0;font-size:11.5px}.tabbar button i{padding:3px 11px}}
 .formula{background:var(--card);border-radius:20px;padding:18px;margin-bottom:12px;scroll-margin-top:calc(var(--top,0px) + 12px)}
 .formula h3{font:700 18px/1.25 var(--disp)}
@@ -261,22 +243,6 @@ const ART = {
   </>,
 };
 const Art = ({tone, className, align="xMidYMid", fit="slice"}) => <svg className={className} viewBox="0 0 200 140" preserveAspectRatio={`${align} ${fit}`} aria-hidden="true">{ART[tone]}</svg>;
-/* The page background is a state transition diagram, one of the test techniques in the syllabus */
-const ARROWS = ["M136 140Q270 60 394 86","M465 92Q600 90 712 166","M828 182Q960 90 1058 104","M112 192Q130 330 202 392","M310 420Q440 380 557 460","M642 462Q780 390 910 468","M745 244Q650 320 612 426","M1094 152Q1080 340 1004 454","M220 484Q150 590 104 710","M280 484Q350 640 414 752","M134 768Q260 850 388 798","M472 796Q600 850 718 772","M622 508Q720 600 752 708","M984 526Q1050 640 1104 746","M822 768Q960 850 1074 800"];
-const Backdrop = () => (
-  <svg className="backdrop" viewBox="0 0 1200 900" preserveAspectRatio="xMidYMid slice" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <defs><marker id="tip" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M1 1l8 4-8 4" stroke="currentColor" strokeWidth="1.8"/></marker></defs>
-    {[[90,150,46],[430,90,34],[770,190,58],[1100,110,40],[250,430,60],[600,470,42],[960,480,50],[80,760,54],[430,790,40],[770,760,52],[1120,790,44]].map(([x,y,q],i)=><g key={i}><circle cx={x} cy={y} r={q}/>{i%4===2 && <circle cx={x} cy={y} r={q-9}/>}{i%4===1 && <circle cx={x} cy={y} r={q} fill="currentColor" stroke="none" opacity=".35"/>}</g>)}
-    {ARROWS.map(d=><path key={d} d={d} markerEnd="url(#tip)"/>)}
-  </svg>
-);
-/* On the start pages, dots travel along some of the arrows, one after the other */
-const Travellers = () => (
-  <svg className="backdrop travel" viewBox="0 0 1200 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-    {[0,2,3,4,5,9,11,13].map((n,i)=><circle key={n} r="7" style={{offsetPath:`path("${ARROWS[n]}")`, animationDelay:`${(i*1.7)%7}s`}}/>)}
-  </svg>
-);
-
 /* ═════════════ Persistence ═════════════ */
 const KEY = "istqb_app_v3", OLD_KEY = "atm_app_v2";
 const todayStr = () => { const d=new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; };
@@ -486,8 +452,7 @@ function Confirm({open, title, text, ok="OK", danger, onOk, onCancel}) {
   );
 }
 function LargeTitle({title, kicker, children}) {
-  const course = useCourse();
-  return <header className="band"><Art tone={course.tone} className="band-art" align="xMaxYMid"/><div className="band-row"><h1>{title}</h1>{kicker && <div className="kick">{kicker}</div>}</div>{children}</header>;
+  return <header className="band"><div className="band-row"><h1>{title}</h1>{kicker && <div className="kick">{kicker}</div>}</div>{children}</header>;
 }
 function NavBar({title, onBack, backLabel="Back", right}) {
   return (
@@ -614,7 +579,7 @@ export default function App() {
   const chat = useChats(course, st);
   const enter = id => { setLearnNav(null); setTerm(null); setFormula(null); setWords("terms"); setAbout(null); setTab("learn"); setWelcome(false); setHome(false); if (id!==course.id) { setChatId(null); setOpenSec({}); openCourse(id); } };
 
-  useEffect(() => { const el=document.createElement("style"); el.textContent=CSS+LOOKS; document.head.appendChild(el); return ()=>el.remove(); }, []);
+  useEffect(() => { const el=document.createElement("style"); el.textContent=CSS+THEME; document.head.appendChild(el); return ()=>el.remove(); }, []);
   useEffect(() => {
     const apply = () => { document.documentElement.dataset.theme = shownTheme(st.theme); };
     apply(); const mq = window.matchMedia("(prefers-color-scheme: dark)"); mq.addEventListener?.("change", apply); return () => mq.removeEventListener?.("change", apply);
@@ -650,8 +615,8 @@ export default function App() {
     {hasAccounts && welcome && <button className="press" onClick={()=>setAccountOpen(true)}><Icon name="user" size={18}/>{account.user || account.waiting ? "Account" : "Sign in"}</button>}
     <ThemeSwitch theme={st.theme} setTheme={theme=>up(()=>({theme}))}/>
   </div>{accountSheet}<div role="status">{hello && <p className="hello"><Icon name="check" size={18}/>{hello}</p>}</div></>;
-  if (welcome) return <div className="app-page welcome-page"><Shapes/><Backdrop/><Travellers/>{corner}<Welcome current={isStarted(allProgress[course.id]) ? course : null} onContinue={()=>enter(course.id)} onCourses={()=>setWelcome(false)}/></div>;
-  if (home) return <div className="app-page home-page"><Shapes/><Backdrop/><Travellers/>{corner}<Home progress={allProgress} onPick={enter} onWelcome={()=>setWelcome(true)}/></div>;
+  if (welcome) return <div className="app-page welcome-page"><Shapes/>{corner}<Welcome current={isStarted(allProgress[course.id]) ? course : null} onContinue={()=>enter(course.id)} onCourses={()=>setWelcome(false)}/></div>;
+  if (home) return <div className="app-page home-page"><Shapes/>{corner}<Home progress={allProgress} onPick={enter} onWelcome={()=>setWelcome(true)}/></div>;
   if (quiz) return shared(<QuizFlow key={quiz.key} quiz={quiz} notes={st.notes} setNote={setNote} onDone={onQuizDone} onClose={()=>setQuiz(null)} onRetry={()=>setQuiz({...quiz, key:Date.now(), questions:quiz.reshuffle?shuffle(quiz.questions):quiz.questions})}/>);
 
   const screens = {
@@ -666,7 +631,6 @@ export default function App() {
   const tabs = [["learn","Learn","book"],["practice","Practice","check"],["ask","Ask AI","ask"],["glossary",course.formulas?"Reference":"Glossary","abc"],["more","More","more"]];
   return shared(
     <div className="shell">
-      <Backdrop/>
       <main className="shell-main">{screens[tab]}</main>
       <nav className="tabbar">
         <div className="tabbar-in">
@@ -780,7 +744,7 @@ function LearnHero({st, setNav, start, goPractice}) {
     ["check", "Exams", best<0 ? "Not taken yet" : `Best: ${best}%`, goPractice],
   ];
   return (
-    <header className="band"><Art tone={course.tone} className="band-art" align="xMaxYMid"/><div className="hero">
+    <header className="band"><div className="hero">
       <div>
         <h1>{course.name}</h1>
         <div className="kick" style={{margin:"2px 0 10px"}}>{course.code} · {read} of {topics.length} topics read</div>

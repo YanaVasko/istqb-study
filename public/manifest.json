@@ -8,7 +8,7 @@
   "scope": ".",
   "display": "standalone",
   "theme_color": "#ffffff",
-  "background_color": "#E9F2FA",
+  "background_color": "#F3F5FF",
   "categories": ["education"],
   "icons": [
     { "src": "logo192.png", "type": "image/png", "sizes": "192x192" },
