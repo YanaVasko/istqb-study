@@ -2,6 +2,7 @@ import { Fragment, useState, useEffect, useRef, useMemo, createContext, useConte
 import { COURSES } from "./courses";
 import { AIProvider, useAI, useChats, topicAbout, questionAbout, aiCanRun, copyText } from "./ai";
 import { useInstall } from "./install";
+import { LOOKS } from "./looks";
 import { useAccount, hasAccounts, messageFor } from "./account";
 import { EMPTY, display, press } from "./calc";
 
@@ -193,7 +194,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 const C = {
   screen:{maxWidth:"var(--w)", margin:"0 auto", minHeight:"100vh", position:"relative"},
   pad:{padding:"0 16px"},
-  card:{background:"var(--card)", borderRadius:20, boxShadow:"var(--lift)"},
+  card:{background:"var(--card)", borderRadius:"calc(var(--rk, 1) * 20px)", boxShadow:"var(--lift)"},
   h1:{fontFamily:"var(--disp)", fontSize:34, fontWeight:700, letterSpacing:"-.02em", lineHeight:1.1},
   h2:{fontFamily:"var(--disp)", fontSize:22, fontWeight:700, letterSpacing:"-.01em"},
   label:{fontFamily:"var(--disp)", fontSize:20, fontWeight:700, color:"var(--ink)", letterSpacing:"-.01em", margin:"28px 0 12px"},
@@ -329,8 +330,8 @@ const passed = (earned, max, passPoints) => passPoints ? earned>=passPoints : ea
 /* If a figure cannot be loaded, offer it as a link instead of a broken image */
 function Figure({file, alt}) {
   const [failed, setFailed] = useState(false), src = FIGURES+file;
-  if (failed) return <a href={src} target="_blank" rel="noopener noreferrer" style={{display:"block", margin:"10px 0", padding:"14px 16px", borderRadius:10, border:"1px solid var(--sep)", background:"var(--card)", color:"var(--brand)", fontSize:15, fontWeight:600}}>Open the figure</a>;
-  return <img src={src} onError={()=>setFailed(true)} alt={alt||"Figure"} style={{display:"block", maxWidth:"100%", margin:"10px 0", borderRadius:10, border:"1px solid var(--sep)", background:"#fff"}}/>;
+  if (failed) return <a href={src} target="_blank" rel="noopener noreferrer" style={{display:"block", margin:"10px 0", padding:"14px 16px", borderRadius:"calc(var(--rk, 1) * 10px)", border:"1px solid var(--sep)", background:"var(--card)", color:"var(--brand)", fontSize:15, fontWeight:600}}>Open the figure</a>;
+  return <img src={src} onError={()=>setFailed(true)} alt={alt||"Figure"} style={{display:"block", maxWidth:"100%", margin:"10px 0", borderRadius:"calc(var(--rk, 1) * 10px)", border:"1px solid var(--sep)", background:"#fff"}}/>;
 }
 /* Rows are lines that start with "|"; the first row is the header */
 function Table({rows}) {
@@ -338,7 +339,7 @@ function Table({rows}) {
   const compact = cells.every(r=>r.slice(1).every(c=>c.length<=12)); // decision tables: many columns with short values
   const cell = {padding:compact?"8px 6px":"8px 10px", textAlign:"left", verticalAlign:"top", borderBottom:"1px solid var(--sep)"};
   return (
-    <div tabIndex={0} role="group" aria-label="Table" style={{overflowX:"auto", margin:"6px 0", border:"1px solid var(--sep)", borderRadius:12, background:"var(--card)"}}>
+    <div tabIndex={0} role="group" aria-label="Table" style={{overflowX:"auto", margin:"6px 0", border:"1px solid var(--sep)", borderRadius:"calc(var(--rk, 1) * 12px)", background:"var(--card)"}}>
       <table style={{borderCollapse:"collapse", fontSize:14, lineHeight:1.4, width:"100%", minWidth:compact?undefined:cells[0].length*(cells[0].length>5?104:86)}}>
         <thead><tr>{cells[0].map((c,i)=><th key={i} scope="col" style={{...cell, fontWeight:700, color:"var(--ink)", background:"var(--card2)"}}>{c}</th>)}</tr></thead>
         <tbody>{cells.slice(1).map((r,i)=><tr key={i}>{r.map((c,j)=><td key={j} style={{...cell, color:j?"var(--ink2)":"var(--ink)", fontWeight:j?400:600, borderBottom:i===cells.length-2?"none":cell.borderBottom}}>{c}</td>)}</tr>)}</tbody>
@@ -420,7 +421,7 @@ const Btn = ({children, onClick, kind="primary", style, disabled, ...rest}) => {
     danger:{background:"var(--bad-soft)", color:"var(--bad)"},
     ok:{background:"var(--ok)", color:"var(--brand-ink)"},
   }[kind];
-  return <button className="press" disabled={disabled} onClick={onClick} style={{minHeight:50, padding:"0 18px", borderRadius:26, fontSize:16, fontWeight:600, width:"100%", opacity:disabled?.45:1, ...k, ...style}} {...rest}>{children}</button>;
+  return <button className="press" disabled={disabled} onClick={onClick} style={{minHeight:50, padding:"0 18px", borderRadius:"calc(var(--rk, 1) * 26px)", fontSize:16, fontWeight:600, width:"100%", opacity:disabled?.45:1, ...k, ...style}} {...rest}>{children}</button>;
 };
 function Group({children, style}) { return <div style={{...C.card, overflow:"hidden", ...style}}>{children}</div>; }
 function Row({title, sub, left, right, onClick, last, chevron=!!onClick}) {
@@ -440,8 +441,8 @@ function Row({title, sub, left, right, onClick, last, chevron=!!onClick}) {
 }
 function Segmented({value, onChange, options}) {
   return (
-    <div role="tablist" style={{display:"flex", background:"var(--card2)", borderRadius:10, padding:3, gap:3}}>
-      {options.map(([v,l]) => <button key={v} role="tab" aria-selected={value===v} onClick={()=>onChange(v)} style={{flex:1, minHeight:36, borderRadius:8, fontSize:14, fontWeight:600, background:value===v?"var(--card)":"transparent", color:value===v?"var(--ink)":"var(--ink2)", boxShadow:value===v?"0 1px 3px rgba(0,0,0,.12)":"none", transition:"background .2s"}}>{l}</button>)}
+    <div role="tablist" style={{display:"flex", background:"var(--card2)", borderRadius:"calc(var(--rk, 1) * 10px)", padding:3, gap:3}}>
+      {options.map(([v,l]) => <button key={v} role="tab" aria-selected={value===v} onClick={()=>onChange(v)} style={{flex:1, minHeight:36, borderRadius:"calc(var(--rk, 1) * 8px)", fontSize:14, fontWeight:600, background:value===v?"var(--card)":"transparent", color:value===v?"var(--ink)":"var(--ink2)", boxShadow:value===v?"0 1px 3px rgba(0,0,0,.12)":"none", transition:"background .2s"}}>{l}</button>)}
     </div>
   );
 }
@@ -483,7 +484,7 @@ function Confirm({open, title, text, ok="OK", danger, onOk, onCancel}) {
   if (!open) return null;
   return (
     <div style={{position:"fixed", inset:0, background:"rgba(0,0,0,.4)", zIndex:60, display:"flex", alignItems:"center", justifyContent:"center", padding:30, animation:"fade .15s"}}>
-      <div role="alertdialog" style={{background:"var(--card)", borderRadius:18, width:"100%", maxWidth:300, overflow:"hidden", textAlign:"center"}}>
+      <div role="alertdialog" style={{background:"var(--card)", borderRadius:"calc(var(--rk, 1) * 18px)", width:"100%", maxWidth:300, overflow:"hidden", textAlign:"center"}}>
         <div style={{padding:"20px 18px 16px"}}><div style={{fontSize:17, fontWeight:700, marginBottom:6}}>{title}</div><div style={{fontSize:14, color:"var(--ink2)"}}>{text}</div></div>
         <div style={{display:"flex", borderTop:"1px solid var(--sep)"}}>
           <button onClick={onCancel} style={{flex:1, minHeight:48, fontSize:17, color:"var(--brand)"}}>Cancel</button>
@@ -506,7 +507,7 @@ function NavBar({title, onBack, backLabel="Back", right}) {
     </div>
   );
 }
-const Pill = ({children, color="var(--ink2)", bg="var(--card2)"}) => <span style={{display:"inline-flex", alignItems:"center", gap:4, fontSize:12, fontWeight:650, padding:"3px 9px", borderRadius:14, color, background:bg}}>{children}</span>;
+const Pill = ({children, color="var(--ink2)", bg="var(--card2)"}) => <span style={{display:"inline-flex", alignItems:"center", gap:4, fontSize:12, fontWeight:650, padding:"3px 9px", borderRadius:"calc(var(--rk, 1) * 14px)", color, background:bg}}>{children}</span>;
 
 const shownTheme = theme => theme!=="system" ? theme : window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
 /* The start pages have no More tab, so they carry their own switch for the same setting */
@@ -615,7 +616,7 @@ export default function App() {
   const chat = useChats(course, st);
   const enter = id => { setLearnNav(null); setTerm(null); setFormula(null); setWords("terms"); setAbout(null); setTab("learn"); setWelcome(false); setHome(false); if (id!==course.id) { setChatId(null); setOpenSec({}); openCourse(id); } };
 
-  useEffect(() => { const el=document.createElement("style"); el.textContent=CSS; document.head.appendChild(el); return ()=>el.remove(); }, []);
+  useEffect(() => { const el=document.createElement("style"); const look=new URLSearchParams(window.location.search).get("look"); if (look) document.documentElement.dataset.look=look; el.textContent=CSS+LOOKS; document.head.appendChild(el); return ()=>el.remove(); }, []);
   useEffect(() => {
     const apply = () => { document.documentElement.dataset.theme = shownTheme(st.theme); };
     apply(); const mq = window.matchMedia("(prefers-color-scheme: dark)"); mq.addEventListener?.("change", apply); return () => mq.removeEventListener?.("change", apply);
@@ -844,7 +845,7 @@ function Learn({st, up, nav, setNav, start, goPractice, openTerm, openFormulas})
           <Group style={{padding:"6px 16px"}}>
             {sec.los.map((lo,i) => { const m=lo.match(/^([A-Za-z]+-\S+)\s+\((K\d)\)\s+(.*)$/); return (
               <div key={i} style={{display:"flex", gap:12, alignItems:"flex-start", padding:"12px 0", borderTop:i?"1px solid var(--sep)":"none"}}>
-                <span style={{flex:"none", width:34, height:24, borderRadius:12, background:cs, color:c, fontSize:12, fontWeight:750, display:"flex", alignItems:"center", justifyContent:"center", marginTop:1}}>{m?m[2]:""}</span>
+                <span style={{flex:"none", width:34, height:24, borderRadius:"calc(var(--rk, 1) * 12px)", background:cs, color:c, fontSize:12, fontWeight:750, display:"flex", alignItems:"center", justifyContent:"center", marginTop:1}}>{m?m[2]:""}</span>
                 <div style={{fontSize:15, lineHeight:1.45}}><div style={{fontSize:12, color:"var(--ink3)", fontWeight:650, marginBottom:1}}>{m?m[1]:""}</div>{m?m[3]:lo}</div>
               </div>);})}
           </Group>
@@ -857,7 +858,7 @@ function Learn({st, up, nav, setNav, start, goPractice, openTerm, openFormulas})
             return (
               <div key={it.key} ref={el=>subRefs.current[it.key]=el} style={{...C.card, marginBottom:10, overflow:"hidden", scrollMarginTop:"calc(var(--top, 0px) + 70px)"}}>
                 <button onClick={()=>setOpen(o=>({...o,[it.key]:!o[it.key]}))} aria-expanded={!!isOpen} style={{display:"flex", width:"100%", textAlign:"left", alignItems:"center", gap:12, padding:"14px 16px", minHeight:56}}>
-                  {it.readable && <span style={{width:24, height:24, borderRadius:12, flex:"none", display:"flex", alignItems:"center", justifyContent:"center", background:isRead?"var(--ok)":"transparent", border:isRead?"none":"2px solid var(--sep)"}}>{isRead && <Icon name="tick" size={15} color="#fff" stroke={3}/>}</span>}
+                  {it.readable && <span style={{width:24, height:24, borderRadius:"calc(var(--rk, 1) * 12px)", flex:"none", display:"flex", alignItems:"center", justifyContent:"center", background:isRead?"var(--ok)":"transparent", border:isRead?"none":"2px solid var(--sep)"}}>{isRead && <Icon name="tick" size={15} color="#fff" stroke={3}/>}</span>}
                   <div style={{flex:1}}>
                     {it.tag && <div style={{fontSize:12, fontWeight:700, color:c, marginBottom:2}}>{it.tag}</div>}
                     <div style={{fontSize:16, fontWeight:600}}>{it.title}</div>
@@ -909,7 +910,7 @@ function Learn({st, up, nav, setNav, start, goPractice, openTerm, openFormulas})
                 {ch.sections.map((s,i) => {
                   const r = s.subsections.filter(x=>st.read[`${s.id}|${x.id}`]).length, done = r===s.subsections.length;
                   return <Row key={s.id} onClick={()=>setNav({ch:ch.ch, sec:s.id})} last={i===ch.sections.length-1}
-                    left={<div style={{width:36, height:36, borderRadius:10, background:done?c:cs, color:done?"#fff":c, fontSize:13, fontWeight:800, display:"flex", alignItems:"center", justifyContent:"center"}}>{done?<Icon name="tick" size={18} stroke={3}/>:s.id}</div>}
+                    left={<div style={{width:36, height:36, borderRadius:"calc(var(--rk, 1) * 10px)", background:done?c:cs, color:done?"#fff":c, fontSize:13, fontWeight:800, display:"flex", alignItems:"center", justifyContent:"center"}}>{done?<Icon name="tick" size={18} stroke={3}/>:s.id}</div>}
                     title={s.title} sub={`${s.los.length} learning objective${s.los.length===1?"":"s"} · ${r}/${s.subsections.length} read`}/>;
                 })}
               </Group>
@@ -923,7 +924,7 @@ function Learn({st, up, nav, setNav, start, goPractice, openTerm, openFormulas})
 }
 
 /* ═════════════ Practice ═════════════ */
-const SquareIcon = ({name, tone}) => <div style={{width:40, height:40, flex:"none", borderRadius:12, background:`var(--${tone}-soft)`, display:"flex", alignItems:"center", justifyContent:"center"}}><Icon name={name} size={22} color={`var(--${tone})`}/></div>;
+const SquareIcon = ({name, tone}) => <div style={{width:40, height:40, flex:"none", borderRadius:"calc(var(--rk, 1) * 12px)", background:`var(--${tone}-soft)`, display:"flex", alignItems:"center", justifyContent:"center"}}><Icon name={name} size={22} color={`var(--${tone})`}/></div>;
 function dailyQuiz(course, st) {
   const own = Object.values(course.sectionQuiz).flat(), miss = shuffle(st.mistakes.map(id=>course.pool[id]).filter(Boolean)).slice(0,5);
   const rest = shuffle(own.filter(q=>!miss.includes(q))).slice(0,12-miss.length);
@@ -940,7 +941,7 @@ function Practice({st, start, chooseMode, openSec, setOpenSec}) {
         <div style={{gridArea:"a"}}>
         <div style={C.label}>Official ISTQB sample exams</div>
         {full.map(e => { const last = st.scores[e.id]?.[0]; return (
-          <button key={e.id} className="press" onClick={()=>chooseMode({...e, kind:"exam"})} style={{display:"flex", alignItems:"center", gap:14, width:"100%", textAlign:"left", padding:full.length>2?"12px 18px":18, marginBottom:10, borderRadius:20, background:"var(--panel)", color:"#fff"}}>
+          <button key={e.id} className="press" onClick={()=>chooseMode({...e, kind:"exam"})} style={{display:"flex", alignItems:"center", gap:14, width:"100%", textAlign:"left", padding:full.length>2?"12px 18px":18, marginBottom:10, borderRadius:"calc(var(--rk, 1) * 20px)", background:"var(--panel)", color:"#fff"}}>
             <div style={{flex:1}}>
               <div style={{fontFamily:"var(--disp)", fontSize:full.length>2?20:26, fontWeight:600, marginBottom:4}}>{e.name}</div>
               <div style={{fontSize:14, opacity:.85}}>{e.questions.length} questions · {e.points} points · {e.minutes} min</div>
@@ -969,7 +970,7 @@ function Practice({st, start, chooseMode, openSec, setOpenSec}) {
           return (
             <Group key={ch.ch} style={{marginBottom:10}}>
               <h3><button aria-expanded={on} onClick={()=>setOpenSec(o=>({...o,[ch.ch]:!o[ch.ch]}))} style={{display:"flex", alignItems:"center", gap:12, width:"100%", minHeight:64, padding:"12px 16px", textAlign:"left"}}>
-                <span style={{width:40, height:40, flex:"none", borderRadius:12, background:cs, color:c, fontFamily:"var(--disp)", fontSize:20, fontWeight:700, display:"flex", alignItems:"center", justifyContent:"center"}}>{ch.ch}</span>
+                <span style={{width:40, height:40, flex:"none", borderRadius:"calc(var(--rk, 1) * 12px)", background:cs, color:c, fontFamily:"var(--disp)", fontSize:20, fontWeight:700, display:"flex", alignItems:"center", justifyContent:"center"}}>{ch.ch}</span>
                 <span style={{flex:1, minWidth:0}}>
                   <span style={{display:"block", fontSize:16, fontWeight:600}}>{ch.chTitle}</span>
                   <span style={{display:"block", fontSize:13, fontWeight:400, color:"var(--ink2)", marginTop:2}}>{n} questions · {done} of {subs.length} subsections practised</span>
@@ -1070,7 +1071,7 @@ function Option({i, text, state, onClick, disabled, multi}) {
   }[state];
   return (
     <button className={disabled?undefined:"press"} onClick={onClick} disabled={disabled} aria-pressed={state==="sel"}
-      style={{display:"flex", gap:12, alignItems:"flex-start", width:"100%", textAlign:"left", padding:"13px 14px", marginBottom:10, borderRadius:14, border:`1.5px solid ${s.bd}`, background:s.bg, color:s.fg, fontSize:16, lineHeight:1.45, cursor:disabled?"default":"pointer", transition:"background .15s,border-color .15s"}}>
+      style={{display:"flex", gap:12, alignItems:"flex-start", width:"100%", textAlign:"left", padding:"13px 14px", marginBottom:10, borderRadius:"calc(var(--rk, 1) * 14px)", border:`1.5px solid ${s.bd}`, background:s.bg, color:s.fg, fontSize:16, lineHeight:1.45, cursor:disabled?"default":"pointer", transition:"background .15s,border-color .15s"}}>
       <span style={{width:28, height:28, flex:"none", borderRadius:multi?8:14, background:s.dotBg, color:s.dotFg, display:"flex", alignItems:"center", justifyContent:"center", fontSize:14, fontWeight:750}}>
         {state==="right"?<Icon name="tick" size={16} stroke={3}/>:state==="wrong"?<Icon name="close" size={15} stroke={3}/>:"ABCDE"[i]}
       </span>
@@ -1091,7 +1092,7 @@ function SelectHint({need, picked}) {
 function Explain({q}) {
   const ai = useAI();
   if (!q.exp && !q.official) return null;
-  const box = {borderRadius:14, padding:14, marginTop:8, fontSize:15, lineHeight:1.55, color:"var(--ink2)", background:"var(--card2)"};
+  const box = {borderRadius:"calc(var(--rk, 1) * 14px)", padding:14, marginTop:8, fontSize:15, lineHeight:1.55, color:"var(--ink2)", background:"var(--card2)"};
   const head = (t, sub) => <div style={{fontSize:13, fontWeight:700, color:"var(--ink)", marginBottom:6}}>{t}{sub && <span style={{fontWeight:500, color:"var(--ink2)"}}> · {sub}</span>}</div>;
   return (<>
     {q.exp && <div style={box}>{head(q.official?"Study note":"Explanation", q.official?"written for this app, not by ISTQB":"")}<QText text={q.exp}/></div>}
@@ -1175,7 +1176,7 @@ function Runner({quiz, notes, setNote, onFinish, onExit}) {
     <div style={{position:"fixed", inset:0, display:"flex", flexDirection:"column", background:"var(--bg)"}}>
       <div onWheel={wheel} style={{flex:"none", background:"var(--tab)", padding:"calc(8px + env(safe-area-inset-top)) 12px 10px", borderBottom:"1px solid var(--sep)"}}>
         <div style={{display:"flex", alignItems:"center", gap:8}}>
-          <button onClick={()=>setConfirm("exit")} aria-label="Exit" style={{width:44, height:44, display:"flex", alignItems:"center", justifyContent:"center", borderRadius:22}}><Icon name="close" size={22} color="var(--ink2)"/></button>
+          <button onClick={()=>setConfirm("exit")} aria-label="Exit" style={{width:44, height:44, display:"flex", alignItems:"center", justifyContent:"center", borderRadius:"calc(var(--rk, 1) * 22px)"}}><Icon name="close" size={22} color="var(--ink2)"/></button>
           <div style={{flex:1, textAlign:"center"}}>
             <div style={{fontSize:14, fontWeight:650, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap"}}>{quiz.title}</div>
             <div style={{fontSize:12, color:"var(--ink2)"}}>Question {idx+1} of {qs.length}</div>
@@ -1183,7 +1184,7 @@ function Runner({quiz, notes, setNote, onFinish, onExit}) {
           {quiz.seconds ? <Pill color={left<300?"var(--bad)":"var(--ink)"} bg={left<300?"var(--bad-soft)":"var(--card2)"}><Icon name="clock" size={14}/>{fmt(left)}</Pill> : <div style={{width:44}}/>}
           <button onClick={()=>setGrid(true)} aria-label="All questions" style={{width:44, height:44, display:"flex", alignItems:"center", justifyContent:"center"}}><Icon name="grid" size={20} color="var(--ink2)"/></button>
         </div>
-        <div style={{marginTop:8}}><Bar pct={(idx+1)/qs.length*100} h={6} color="var(--band)"/></div>
+        <div style={{marginTop:8}}><Bar pct={(idx+1)/qs.length*100} h={6} color="var(--bar, var(--band))"/></div>
         {!practice && <div className="tools">
           <button className="press" aria-pressed={calcOpen} onClick={()=>setCalcOpen(o=>!o)}><Icon name="calc" size={18}/>Calculator</button>
           <button className="press" aria-pressed={noteShown} onClick={toggleNote}><Icon name="note" size={18}/>{hasNote ? "My note" : "Add note"}</button>
@@ -1227,7 +1228,7 @@ function Runner({quiz, notes, setNote, onFinish, onExit}) {
         <div style={{...C.small, textAlign:"center", marginBottom:14}}>{answered} of {qs.length} answered · {Object.values(flags).filter(Boolean).length} flagged{!practice && ` · ${qs.filter(x=>notes[x.id]).length} with a note`}</div>
         <div style={{display:"grid", gridTemplateColumns:"repeat(auto-fill,minmax(48px,1fr))", gap:8}}>
           {qs.map((qq,i) => { const a=answers[qq.id]?.length, ch=practice&&checked[qq.id], good=ch&&sameAns(answers[qq.id],qq.ans);
-            return <button key={qq.id} onClick={()=>{setIdx(i); setGrid(false);}} style={{height:48, borderRadius:12, fontWeight:700, fontSize:15, position:"relative",
+            return <button key={qq.id} onClick={()=>{setIdx(i); setGrid(false);}} style={{height:48, borderRadius:"calc(var(--rk, 1) * 12px)", fontWeight:700, fontSize:15, position:"relative",
               background:i===idx?"var(--brand)":ch?(good?"var(--ok-soft)":"var(--bad-soft)"):a?"var(--brand-soft)":"var(--card)", color:i===idx?"#fff":ch?(good?"var(--ok)":"var(--bad)"):a?"var(--brand)":"var(--ink2)", border:"1px solid var(--sep)"}}>
               {i+1}{flags[qq.id] && <span style={{position:"absolute", top:4, right:5, width:7, height:7, borderRadius:4, background:"var(--accent)"}}/>}{!practice && notes[qq.id] && <span role="img" aria-label="has a note" style={{position:"absolute", bottom:3, right:4, display:"flex"}}><Icon name="note" size={12}/></span>}
             </button>; })}
@@ -1325,7 +1326,7 @@ function Glossary({view, setView, jump, onBack}) {
       <div style={C.pad}><ReferenceSwitch view={view} setView={setView}/></div>
       <div style={{...C.pad, position:"sticky", top:"var(--top, 0px)", zIndex:10, background:"var(--bg)", paddingTop:8, paddingBottom:8}}>
         {jump && <button onClick={onBack} style={{display:"flex", alignItems:"center", minHeight:44, color:"var(--brand)", fontSize:16, fontWeight:600}}><Icon name="back" size={20}/>Back to {jump.from.sec} keywords</button>}
-        <label style={{display:"flex", alignItems:"center", gap:8, background:"var(--card2)", borderRadius:12, padding:"0 12px", minHeight:44}}>
+        <label style={{display:"flex", alignItems:"center", gap:8, background:"var(--card2)", borderRadius:"calc(var(--rk, 1) * 12px)", padding:"0 12px", minHeight:44}}>
           <Icon name="search" size={18} color="var(--ink3)"/>
           <input value={q} onChange={e=>setQ(e.target.value)} placeholder="Search terms and definitions" aria-label="Search glossary" style={{flex:1, border:0, background:"none", fontSize:16, outline:"none", minHeight:44}}/>
           {q && <button onClick={()=>setQ("")} aria-label="Clear search" style={{color:"var(--ink3)"}}><Icon name="close" size={16}/></button>}
@@ -1336,7 +1337,7 @@ function Glossary({view, setView, jump, onBack}) {
         {Object.entries(groups).map(([l, items]) => { const on = searching || !!open[l]; return (
           <Group key={l} style={{marginTop:10}}>
             <h2><button disabled={searching} aria-expanded={on} onClick={()=>setOpen(o=>({...o,[l]:!o[l]}))} style={{display:"flex", alignItems:"center", gap:14, width:"100%", minHeight:56, padding:"8px 16px", textAlign:"left"}}>
-              <span style={{width:36, height:36, flex:"none", borderRadius:10, background:"var(--brand-soft)", color:"var(--brand)", fontSize:18, fontWeight:750, display:"flex", alignItems:"center", justifyContent:"center"}}>{l}</span>
+              <span style={{width:36, height:36, flex:"none", borderRadius:"calc(var(--rk, 1) * 10px)", background:"var(--brand-soft)", color:"var(--brand)", fontSize:18, fontWeight:750, display:"flex", alignItems:"center", justifyContent:"center"}}>{l}</span>
               <span style={{flex:1}}/>
               {!searching && <span style={{transform:on?"rotate(90deg)":"none", transition:"transform .2s", display:"flex"}}><Icon name="chev" size={18} color="var(--ink3)"/></span>}
             </button></h2>
@@ -1378,11 +1379,11 @@ function CopiedQuestion({about, text, onBack}) {
     <div aria-live="polite" style={{margin:"18px 0"}}>
       {copied===false ? <>
         <p style={{marginBottom:10}}>Your browser didn’t allow copying. Select all the text below and copy it yourself.</p>
-        <textarea readOnly value={prompt} aria-label="Question to copy" onFocus={e=>e.target.select()} style={{width:"100%", height:140, padding:12, borderRadius:14, border:"1px solid var(--sep)", background:"var(--card)", fontSize:14}}/>
+        <textarea readOnly value={prompt} aria-label="Question to copy" onFocus={e=>e.target.select()} style={{width:"100%", height:140, padding:12, borderRadius:"calc(var(--rk, 1) * 14px)", border:"1px solid var(--sep)", background:"var(--card)", fontSize:14}}/>
       </> : <p style={{fontWeight:650}}>{copied ? "Your question is copied" : "Copying your question"}</p>}
       <p style={{marginTop:6, color:"var(--ink2)"}}>Open your AI chat, paste the text and send it. It includes the study notes and your scores in this course, so the answer fits what you are learning.</p>
     </div>
-    <a href="https://claude.ai/new" target="_blank" rel="noopener noreferrer" className="press" style={{display:"flex", alignItems:"center", justifyContent:"center", minHeight:50, borderRadius:26, background:"var(--btn)", color:"var(--btn-ink)", fontSize:16, fontWeight:600, textDecoration:"none"}}>Open Claude</a>
+    <a href="https://claude.ai/new" target="_blank" rel="noopener noreferrer" className="press" style={{display:"flex", alignItems:"center", justifyContent:"center", minHeight:50, borderRadius:"calc(var(--rk, 1) * 26px)", background:"var(--btn)", color:"var(--btn-ink)", fontSize:16, fontWeight:600, textDecoration:"none"}}>Open Claude</a>
     <p style={{...C.small, textAlign:"center", margin:"10px 0"}}>You need your own account. Any other AI chat works too.</p>
     <Btn kind="secondary" style={{marginBottom:10}} onClick={copy}>Copy again</Btn>
     <Btn kind="plain" style={{marginBottom:10}} onClick={onBack}>Ask something else</Btn>
@@ -1421,7 +1422,7 @@ function Chat({about}) {
 function AskSheet({about, onClose}) {
   return <Sheet open={!!about} onClose={onClose} title="Ask AI">
     {about && <>
-      <p style={{marginTop:6, background:"var(--card)", borderRadius:16, padding:"12px 16px", fontSize:15, color:"var(--ink2)"}}>{about.title}</p>
+      <p style={{marginTop:6, background:"var(--card)", borderRadius:"calc(var(--rk, 1) * 16px)", padding:"12px 16px", fontSize:15, color:"var(--ink2)"}}>{about.title}</p>
       <div style={{height:16}}/>
       {aiCanRun() ? <Chat about={about}/> : <CopyChat about={about}/>}
       <Btn kind="plain" onClick={onClose}>Close</Btn>
