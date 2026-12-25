@@ -2,7 +2,7 @@
 const V = ":root", D = `${V}[data-theme=dark]`;
 const tones = (r, list) => Object.entries(list).map(([tone, v]) => `${r}[data-tone=${tone}],${r} [data-tone=${tone}]{${v}}`).join("\n");
 const LIGHT = {sky:["#DCE6FA","#CDDBF7","#2B50C0"], coral:["#F4E8E2","#EEDCD3","#9C4F37"], violet:["#E7E3F6","#DCD5F1","#5E49A8"], teal:["#DFEEEB","#CFE4DF","#1F6F62"], rose:["#F3E4EC","#EBD6E1","#91406A"]};
-const DARK = {sky:"#A9BCF7", coral:"#EBAF99", violet:"#C3B5F2", teal:"#8CD0C2", rose:"#E8AAC8"};
+const DARK = {sky:["#A9C0FF","#2A4BB8","#3459CF"], coral:["#FFB9A0","#8A4430","#9F523C"], violet:["#CDBEFF","#5B43AE","#6B52C2"], teal:["#8FE3D0","#17685D","#1F7B6E"], rose:["#FFB3D4","#8A3463","#9F4175"]};
 
 export const THEME = `
 ${V}{--panel:#1A2260;--font:"Lexend",-apple-system,"Segoe UI",sans-serif;--disp:"Lexend",-apple-system,"Segoe UI",sans-serif;
@@ -13,7 +13,10 @@ ${D}{--panel:#232D63;--c1:var(--brand);--c1s:var(--brand-soft);--c2:var(--brand)
   --btn:#FFC933;--btn-ink:#161A3A;--brand:#A9B7FF;--brand-ink:#161A3A;--brand-soft:#2A3277;--tab:#0F1430;
   --band-ink:#F4F5FF;--band-soft:rgba(200,208,255,.2);--k1:#151B3D;--k2:#1B2350;--k3:#232D63;--k4:#2D3979;--dash:#7F90D6;--desk:#5B6BB0;--shirt:#6E8BEB;--fold:#4C69CB}
 ${tones(V, Object.fromEntries(Object.entries(LIGHT).map(([t,[a,b,c]])=>[t,`--bg:#F3F5FF;--band:${a};--band2:${b};--line:${c}`])))}
-${tones(D, Object.fromEntries(Object.entries(DARK).map(([t,c])=>[t,`--bg:#0E1130;--band:#1C2450;--band2:#242E63;--line:${c}`])))}
+${tones(D, Object.fromEntries(Object.entries(DARK).map(([t,[c,a,b]])=>[t,`--bg:#0E1130;--band:#1C2450;--band2:#242E63;--line:${c};--cover:${a};--cover2:${b}`])))}
+${D} .home-page{--k1:#FFC933;--k2:#FF6B5E;--k3:#2743E3}
+${D} .home .cover{background:var(--cover)}${D} .home .cover::before{background:var(--cover2)}
+${D} .home .cards button{background:#20284F}
 ${V} .band{padding-top:calc(24px + env(safe-area-inset-top));padding-bottom:24px;margin-bottom:12px}
 ${V} .band h1{font-weight:700;letter-spacing:-.03em}
 ${V} .band::before,${V} .home .cover::before{content:"";position:absolute;border-radius:50%;background:var(--band2)}
