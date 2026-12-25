@@ -9,6 +9,9 @@ import { EMPTY, display, press } from "./calc";
 const FIGURES = "./figures/";
 const CourseContext = createContext(COURSES[0]);
 const useCourse = () => useContext(CourseContext);
+/* Progress is shown only to people who are signed in. Without an account it is still kept in the browser, and signing in adds it to the account */
+const ProgressContext = createContext(false);
+const useShowsProgress = () => useContext(ProgressContext);
 
 /* ═════════════ Design system ═════════════ */
 const CSS = `
@@ -467,6 +470,7 @@ function NavBar({title, onBack, backLabel="Back", right}) {
 }
 const Pill = ({children, color="var(--ink2)", bg="var(--card2)"}) => <span style={{display:"inline-flex", alignItems:"center", gap:4, fontSize:12, fontWeight:650, padding:"3px 9px", borderRadius:"calc(var(--rk, 1) * 14px)", color, background:bg}}>{children}</span>;
 
+const Badge = ({size, color, bg, children}) => <span style={{width:size, height:size, flex:"none", borderRadius:"50%", background:bg, color, fontSize:13, fontWeight:750, display:"flex", alignItems:"center", justifyContent:"center"}}>{children}</span>;
 const shownTheme = theme => theme!=="system" ? theme : window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
 /* The start pages have no More tab, so they carry their own switch for the same setting */
 function ThemeSwitch({theme, setTheme}) {
@@ -613,19 +617,21 @@ export default function App() {
   };
 
   const accountSheet = <AccountSheet open={accountOpen} account={account} onClose={()=>setAccountOpen(false)} onEnter={afterSignIn}/>;
-  const shared = body => <CourseContext.Provider value={course}><AIProvider value={{...chat, open:setAbout}}>{body}<AskSheet about={about} onClose={()=>setAbout(null)}/>{accountSheet}</AIProvider></CourseContext.Provider>;
+  const showsProgress = !hasAccounts || !!account.user || account.waiting;
+  const seen = showsProgress ? st : {...st, read:{}, scores:{}, daily:{}, bookmark:null}; // what the screens may show
+  const shared = body => <CourseContext.Provider value={course}><ProgressContext.Provider value={showsProgress}><AIProvider value={{...chat, open:setAbout}}>{body}<AskSheet about={about} onClose={()=>setAbout(null)}/>{accountSheet}</AIProvider></ProgressContext.Provider></CourseContext.Provider>;
   const corner = <><div className="corner">
     {hasAccounts && welcome && <button className="press" onClick={()=>setAccountOpen(true)}><Icon name="user" size={18}/>{account.user || account.waiting ? "Account" : "Sign in"}</button>}
     <ThemeSwitch theme={st.theme} setTheme={theme=>up(()=>({theme}))}/>
   </div>{accountSheet}<div role="status">{hello && <p className="hello"><Icon name="check" size={18}/>{hello}</p>}</div></>;
   if (welcome) return <div className="app-page welcome-page"><Shapes/>{corner}<Welcome current={isStarted(allProgress[course.id]) ? course : null} onContinue={()=>enter(course.id)} onCourses={()=>setWelcome(false)}/></div>;
-  if (home) return <div className="app-page home-page"><Shapes/>{corner}<Home progress={allProgress} showProgress={!!account.user || account.waiting} onPick={enter} onWelcome={()=>setWelcome(true)}/></div>;
+  if (home) return <div className="app-page home-page"><Shapes/>{corner}<Home progress={allProgress} showProgress={showsProgress} onPick={enter} onWelcome={()=>setWelcome(true)}/></div>;
   if (quiz) return shared(<QuizFlow key={quiz.key} quiz={quiz} notes={st.notes} setNote={setNote} onDone={onQuizDone} onClose={()=>setQuiz(null)} onRetry={()=>setQuiz({...quiz, key:Date.now(), questions:quiz.reshuffle?shuffle(quiz.questions):quiz.questions})}/>);
 
   const screens = {
-    learn:<Learn st={st} up={up} nav={learnNav} setNav={setLearnNav} start={start} goPractice={()=>setTab("practice")}
+    learn:<Learn st={seen} up={up} nav={learnNav} setNav={setLearnNav} start={start} goPractice={()=>setTab("practice")}
       openTerm={term=>{ setTerm({term, from:learnNav}); setWords("terms"); setTab("glossary"); }} openFormulas={openFormulas}/>,
-    practice:<Practice st={st} start={start} chooseMode={chooseMode} openSec={openSec} setOpenSec={setOpenSec}/>,
+    practice:<Practice st={seen} start={start} chooseMode={chooseMode} openSec={openSec} setOpenSec={setOpenSec}/>,
     ask:<Ask st={st} chatId={chatId} setChatId={setChatId}/>,
     glossary:words==="formulas" && course.formulas ? <Formulas view={words} setView={setWords} jump={formula} openSection={id=>{ const s=course.sections.find(x=>x.id===id); setLearnNav({ch:s.ch, sec:s.id}); setTab("learn"); }} onBack={()=>{ setLearnNav({...formula.from, sub:undefined}); setTab("learn"); }}/>
       : <Glossary key={term?.term} view={words} setView={setWords} jump={term} onBack={()=>{ setLearnNav({...term.from, sub:undefined, keywords:true}); setTerm(null); setTab("learn"); }}/>,
@@ -646,7 +652,7 @@ export default function App() {
           ))}
         </div>
       </nav>
-      <ModeSheet set={sheet} onClose={()=>setSheet(null)} start={q=>{setSheet(null); start(q);}} st={st}/>
+      <ModeSheet set={sheet} onClose={()=>setSheet(null)} start={q=>{setSheet(null); start(q);}} st={seen}/>
     </div>
   );
 }
@@ -738,6 +744,7 @@ function SectionPager({sec, setNav}) {
 const sectionQuiz = (course, sec) => ({title:`${sec.id} ${sec.title}`, questions:course.sectionQuiz[sec.id], mode:"practice", seconds:null, setId:`sec-${sec.id}`, kind:"section", key:Date.now()});
 /* The three things a learner most often comes back for */
 function LearnHero({st, setNav, start, goPractice}) {
+  const shows = useShowsProgress();
   const course = useCourse();
   const topics = course.sections.flatMap(s => s.subsections.map(x => ({key:`${s.id}|${x.id}`, ch:s.ch, sec:s.id, title:x.title})));
   const read = topics.filter(t=>st.read[t.key]).length, mark = st.bookmark, next = topics.find(t=>!st.read[t.key]) || topics[0];
@@ -746,21 +753,21 @@ function LearnHero({st, setNav, start, goPractice}) {
   const actions = [
     ["book", mark || read ? "Continue" : "Start reading", mark ? mark.label : `${next.sec} ${next.title}`, ()=>setNav(go)],
     ["target", "Daily quiz", today===undefined ? "12 questions" : `Done today, ${today}%`, ()=>start(dailyQuiz(course, st))],
-    ["check", "Exams", best<0 ? "Not taken yet" : `Best: ${best}%`, goPractice],
+    ["check", "Exams", best>=0 ? `Best: ${best}%` : shows ? "Not taken yet" : `${course.exams.filter(e=>e.minutes).length} sample ${course.exams.filter(e=>e.minutes).length===1?"exam":"exams"}`, goPractice],
   ];
   return (
     <header className="band split"><div className="hero">
       <div>
         <h1>{course.name}</h1>
-        <div className="kick" style={{margin:"2px 0 10px"}}>{course.code} · {read} of {topics.length} topics read</div>
-        <div style={{height:8, borderRadius:4, background:"var(--band-soft)", overflow:"hidden"}}><div style={{height:"100%", width:`${read/topics.length*100}%`, borderRadius:4, background:"var(--band-ink)"}}/></div>
+        <div className="kick" style={{margin:shows?"2px 0 10px":"2px 0 0"}}>{course.code}{shows && ` · ${read} of ${topics.length} topics read`}</div>
+        {shows && <div style={{height:8, borderRadius:4, background:"var(--band-soft)", overflow:"hidden"}}><div style={{height:"100%", width:`${read/topics.length*100}%`, borderRadius:4, background:"var(--band-ink)"}}/></div>}
       </div>
       <div className="quick">{actions.map(([icon,title,sub,onClick]) => <button key={title} className="press" onClick={onClick}><Icon name={icon} size={20}/><b>{title}</b><span>{sub}</span></button>)}</div>
     </div></header>
   );
 }
 function Learn({st, up, nav, setNav, start, goPractice, openTerm, openFormulas}) {
-  const course = useCourse();
+  const course = useCourse(), shows = useShowsProgress();
   const ai = useAI();
   const [view, setView] = useState("full");
   const [open, setOpen] = useState({});
@@ -780,8 +787,8 @@ function Learn({st, up, nav, setNav, start, goPractice, openTerm, openFormulas})
         <div style={{...C.pad, paddingTop:18}}>
           <Pill color={c} bg={cs}>Section {sec.id}</Pill>
           <h1 style={{...C.h1, fontSize:28, margin:"10px 0 4px"}}>{sec.title}</h1>
-          <div style={C.small}>{readN} of {sec.subsections.length} topics read</div>
-          <div style={{marginTop:10}}><Bar pct={readN/sec.subsections.length*100} color={c}/></div>
+          {shows && <><div style={C.small}>{readN} of {sec.subsections.length} topics read</div>
+          <div style={{marginTop:10}}><Bar pct={readN/sec.subsections.length*100} color={c}/></div></>}
 
           <div style={C.label}>Learning objectives</div>
           <Group style={{padding:"6px 16px"}}>
@@ -800,7 +807,7 @@ function Learn({st, up, nav, setNav, start, goPractice, openTerm, openFormulas})
             return (
               <div key={it.key} ref={el=>subRefs.current[it.key]=el} style={{...C.card, marginBottom:10, overflow:"hidden", scrollMarginTop:"calc(var(--top, 0px) + 70px)"}}>
                 <button onClick={()=>setOpen(o=>({...o,[it.key]:!o[it.key]}))} aria-expanded={!!isOpen} style={{display:"flex", width:"100%", textAlign:"left", alignItems:"center", gap:12, padding:"14px 16px", minHeight:56}}>
-                  {it.readable && <span style={{width:24, height:24, borderRadius:"calc(var(--rk, 1) * 12px)", flex:"none", display:"flex", alignItems:"center", justifyContent:"center", background:isRead?"var(--ok)":"transparent", border:isRead?"none":"2px solid var(--sep)"}}>{isRead && <Icon name="tick" size={15} color="#fff" stroke={3}/>}</span>}
+                  {shows && it.readable && <span style={{width:24, height:24, borderRadius:"calc(var(--rk, 1) * 12px)", flex:"none", display:"flex", alignItems:"center", justifyContent:"center", background:isRead?"var(--ok)":"transparent", border:isRead?"none":"2px solid var(--sep)"}}>{isRead && <Icon name="tick" size={15} color="#fff" stroke={3}/>}</span>}
                   <div style={{flex:1}}>
                     {it.tag && <div style={{fontSize:12, fontWeight:700, color:c, marginBottom:2}}>{it.tag}</div>}
                     <div style={{fontSize:16, fontWeight:600}}>{it.title}</div>
@@ -811,12 +818,12 @@ function Learn({st, up, nav, setNav, start, goPractice, openTerm, openFormulas})
                   <div style={{padding:"0 16px 16px", fontSize:16, lineHeight:1.6, color:"var(--ink2)", animation:"fade .2s"}}>
                     <RichText text={it.body}/>
                     <Btn kind="secondary" style={{marginTop:16, minHeight:46}} onClick={()=>ai.open(topicAbout(sec, it))}><AskLabel>Ask AI about this topic</AskLabel></Btn>
-                    <div style={{display:"flex", gap:10, marginTop:10}}>
+                    {shows && <div style={{display:"flex", gap:10, marginTop:10}}>
                       {it.readable && <Btn kind={isRead?"plain":"ok"} style={{minHeight:44, fontSize:15}} onClick={()=>up(p=>{const r={...p.read}; if(isRead) delete r[it.key]; else r[it.key]=true; return {read:r};})}>{isRead?"Mark as unread":"Mark as read"}</Btn>}
                       <Btn kind="plain" style={{minHeight:44, fontSize:15, width:it.readable?"auto":"100%", flex:"none", padding:"0 14px"}} aria-label="Bookmark" onClick={()=>up(()=>({bookmark:{ch:ch.ch, sec:sec.id, sub:it.key, label:it.title}}))}>
                         <Icon name="bookmark" size={20} color={st.bookmark?.sub===it.key?"var(--warn)":"var(--ink2)"}/>
                       </Btn>
-                    </div>
+                    </div>}
                   </div>
                 )}
               </div>
@@ -842,10 +849,10 @@ function Learn({st, up, nav, setNav, start, goPractice, openTerm, openFormulas})
           return (
             <div key={ch.ch}>
               <div style={{display:"flex", alignItems:"center", gap:12, margin:"20px 4px 10px"}}>
-                <Ring pct={rn/subs.length*100} size={44} stroke={5} color={c}><span style={{fontSize:13}}>{ch.ch}</span></Ring>
+                {shows ? <Ring pct={rn/subs.length*100} size={44} stroke={5} color={c}><span style={{fontSize:13}}>{ch.ch}</span></Ring> : <Badge size={44} color={c} bg={cs}>{ch.ch}</Badge>}
                 <div style={{flex:1}}>
                   <div style={{fontFamily:"var(--disp)", fontSize:21, fontWeight:700, lineHeight:1.2}}>{ch.chTitle}</div>
-                  <div style={C.small}>{ch.time} · {rn}/{subs.length} topics read</div>
+                  <div style={C.small}>{ch.time} · {shows ? `${rn}/${subs.length} topics read` : `${subs.length} topics`}</div>
                 </div>
               </div>
               <Group>
@@ -853,7 +860,7 @@ function Learn({st, up, nav, setNav, start, goPractice, openTerm, openFormulas})
                   const r = s.subsections.filter(x=>st.read[`${s.id}|${x.id}`]).length, done = r===s.subsections.length;
                   return <Row key={s.id} onClick={()=>setNav({ch:ch.ch, sec:s.id})} last={i===ch.sections.length-1}
                     left={<div style={{width:36, height:36, borderRadius:"calc(var(--rk, 1) * 10px)", background:done?c:cs, color:done?"#fff":c, fontSize:13, fontWeight:800, display:"flex", alignItems:"center", justifyContent:"center"}}>{done?<Icon name="tick" size={18} stroke={3}/>:s.id}</div>}
-                    title={s.title} sub={`${s.los.length} learning objective${s.los.length===1?"":"s"} · ${r}/${s.subsections.length} read`}/>;
+                    title={s.title} sub={`${s.los.length} learning objective${s.los.length===1?"":"s"} · ${shows ? `${r}/${s.subsections.length} read` : `${s.subsections.length} topic${s.subsections.length===1?"":"s"}`}`}/>;
                 })}
               </Group>
             </div>
@@ -873,7 +880,7 @@ function dailyQuiz(course, st) {
   return {title:"Daily quiz", questions:shuffle([...miss,...rest]), mode:"practice", seconds:null, kind:"daily", key:Date.now()};
 }
 function Practice({st, start, chooseMode, openSec, setOpenSec}) {
-  const course = useCourse();
+  const course = useCourse(), shows = useShowsProgress();
   const full = course.exams.filter(e=>e.minutes), short = course.exams.filter(e=>!e.minutes);
   const own = Object.values(course.sectionQuiz).flat(), missed = st.mistakes.map(id=>course.pool[id]).filter(Boolean);
   return (
@@ -889,7 +896,7 @@ function Practice({st, start, chooseMode, openSec, setOpenSec}) {
               <div style={{fontSize:14, opacity:.85}}>{e.questions.length} questions · {e.points} points · {e.minutes} min</div>
               <div style={{fontSize:14, opacity:.85}}>Answers shown when you finish</div>
             </div>
-            <Ring pct={last?.pct||0} size={full.length>2?52:62} stroke={6} color="var(--accent)" track="rgba(127,127,127,.35)"><span style={{fontSize:last?15:11, textAlign:"center", lineHeight:1.1, opacity:last?1:.75}}>{last?`${last.pct}%`:<>Not<br/>taken</>}</span></Ring>
+            {!shows ? <Icon name="chev" size={20}/> : <Ring pct={last?.pct||0} size={full.length>2?52:62} stroke={6} color="var(--accent)" track="rgba(127,127,127,.35)"><span style={{fontSize:last?15:11, textAlign:"center", lineHeight:1.1, opacity:last?1:.75}}>{last?`${last.pct}%`:<>Not<br/>taken</>}</span></Ring>}
           </button>); })}
         {short.length>0 && <Group>{short.map((e,i) => { const last = st.scores[e.id]?.[0]; return <Row key={e.id} onClick={()=>chooseMode({...e, kind:"exam"})} last={i===short.length-1} left={<SquareIcon name="check" tone="brand"/>} title={e.name} sub={`${e.questions.length} questions${last?` · last ${last.pct}%`:""} · answers when you finish`}/>; })}</Group>}
 
@@ -915,14 +922,14 @@ function Practice({st, start, chooseMode, openSec, setOpenSec}) {
                 <span style={{width:40, height:40, flex:"none", borderRadius:"calc(var(--rk, 1) * 12px)", background:cs, color:c, fontFamily:"var(--disp)", fontSize:20, fontWeight:700, display:"flex", alignItems:"center", justifyContent:"center"}}>{ch.ch}</span>
                 <span style={{flex:1, minWidth:0}}>
                   <span style={{display:"block", fontSize:16, fontWeight:600}}>{ch.chTitle}</span>
-                  <span style={{display:"block", fontSize:13, fontWeight:400, color:"var(--ink2)", marginTop:2}}>{n} questions · {done} of {subs.length} subsections practised</span>
+                  <span style={{display:"block", fontSize:13, fontWeight:400, color:"var(--ink2)", marginTop:2}}>{n} questions{shows && ` · ${done} of ${subs.length} subsections practised`}</span>
                 </span>
                 <span style={{transform:on?"rotate(90deg)":"none", transition:"transform .2s", display:"flex"}}><Icon name="chev" size={18} color="var(--ink3)"/></span>
               </button></h3>
               {on && <div style={{borderTop:"1px solid var(--sep)"}}>{subs.map((s,i) => {
                 const p = lastPct(st,`sec-${s.id}`), b = bestPct(st,`sec-${s.id}`);
                 return <Row key={s.id} onClick={()=>start(sectionQuiz(course, s))} last={i===subs.length-1}
-                  left={<Ring pct={p||0} size={40} stroke={4} color={c} track={cs}><span style={{fontSize:12, color:c}}>{s.id}</span></Ring>}
+                  left={shows ? <Ring pct={p||0} size={40} stroke={4} color={c} track={cs}><span style={{fontSize:12, color:c}}>{s.id}</span></Ring> : <Badge size={40} color={c} bg={cs}>{s.id}</Badge>}
                   title={s.title} sub={`${course.sectionQuiz[s.id].length} questions${b!==undefined?` · best ${b}% · last ${p}%`:""}`}/>;
               })}</div>}
             </Group>);

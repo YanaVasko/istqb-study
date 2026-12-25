@@ -4,7 +4,7 @@ A free web app that makes studying for ISTQB® software testing certifications e
 
 **Open the app: [istqb-certification-tool.vercel.app](https://istqb-certification-tool.vercel.app)**
 
-You can use everything without an account. It works on computers and phones, in light and dark mode.
+You can study everything without an account. Sign in to see your progress. It works on computers and phones, in light and dark mode.
 
 ![Welcome page of ISTQB Study](docs/welcome.jpg)
 
@@ -69,7 +69,9 @@ Each course keeps its own progress, scores and notes. More courses will be added
 ### Accounts (optional)
 
 - Create an account with an email and password to use the same progress on all your devices
+- See your progress: topics read, bookmark, best scores and what you have practised
 - What you did before signing in is added to the account
+- Progress stays until you delete it. Signing out removes it from the device and keeps it in the account
 - Work done offline or on two devices at once is joined
 - Sign out, reset the password or delete the account at any time
 
@@ -80,7 +82,7 @@ Each course keeps its own progress, scores and notes. More courses will be added
 
 ## Your data
 
-Without an account, progress, scores and notes are saved only in your browser. They don't move to other devices, and clearing your browser data deletes them. With an account, they are also saved in Firebase, a database by Google, where only you can read them. The [privacy page](public/privacy.html) has the details. You can also reset a course in the More tab.
+Without an account, progress, scores and notes are saved only in your browser, and the app shows them after you sign in. They don't move to other devices, and clearing your browser data deletes them. With an account, they are also saved in Firebase, a database by Google, where only you can read them. The [privacy page](public/privacy.html) has the details. You can also reset a course in the More tab.
 
 ## Run it on your computer
 
