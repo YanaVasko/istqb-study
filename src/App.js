@@ -651,12 +651,13 @@ const FEATURES = [
   ["check", "Practise each section", "Short quizzes with explanations"],
   ["target", "Fix your weak spots", "Repeat the questions you got wrong"],
 ];
-/* Ask AI runs on the learner's own Claude account, which only works when the app is open in Claude */
+/* Ask AI runs on the learner's own Claude account, which only works when the app is open in Claude. Elsewhere it is announced, not offered. */
 const AI_FEATURE = ["ask", "Get more help from AI", "Connect your Claude account and ask for a fuller explanation"];
+const AI_SOON = ["ask", "Get more help from AI", "Coming soon: ask for a fuller explanation of any topic"];
 function Welcome({current, onContinue, onCourses}) {
   const [ai, setAi] = useState(aiCanRun);
   useEffect(() => { setAi(aiCanRun()); }, []);
-  const features = ai ? [...FEATURES, AI_FEATURE] : FEATURES;
+  const features = [...FEATURES, ai ? AI_FEATURE : AI_SOON];
   return (
     <main className="welcome">
       <div className="intro">
