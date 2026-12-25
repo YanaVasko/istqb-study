@@ -18,7 +18,7 @@ const CSS = `
   --brand:#0A609C; --brand-ink:#FFFFFF; --brand-soft:#D9EEFA; --accent:#FF7A1A;
   --ok:#17794A; --ok-soft:#DDF3E6; --bad:#C62A1E; --bad-soft:#FCE4E1; --warn:#9A5200; --warn-soft:#FFEBD6;
   --c1:#0A609C; --c1s:#D9EEFA; --c2:#0B736A; --c2s:#D5F0EC; --c3:#B5440A; --c3s:#FFE4D3; --c4:#6B46B8; --c4s:#EAE2FA; --c5:#A3285F; --c5s:#FBE0EC; --c6:#5B6410; --c6s:#EDF0CF; --c7:#3D4F9A; --c7s:#E2E7F9;
-  --tab:#FFFFFF; --font:"Plus Jakarta Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; --disp:"Plus Jakarta Sans",-apple-system,"Segoe UI",sans-serif;
+  --tab:#FFFFFF; --font:"Lexend",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; --disp:"Lexend",-apple-system,"Segoe UI",sans-serif;
   color-scheme:light;
 }
 :root[data-theme=dark]{
@@ -1166,7 +1166,7 @@ function Runner({quiz, notes, setNote, onFinish, onExit}) {
         <div style={{display:"grid", gridTemplateColumns:"repeat(auto-fill,minmax(48px,1fr))", gap:8}}>
           {qs.map((qq,i) => { const a=answers[qq.id]?.length, ch=practice&&checked[qq.id], good=ch&&sameAns(answers[qq.id],qq.ans);
             return <button key={qq.id} onClick={()=>{setIdx(i); setGrid(false);}} style={{height:48, borderRadius:"calc(var(--rk, 1) * 12px)", fontWeight:700, fontSize:15, position:"relative",
-              background:i===idx?"var(--brand)":ch?(good?"var(--ok-soft)":"var(--bad-soft)"):a?"var(--brand-soft)":"var(--card)", color:i===idx?"#fff":ch?(good?"var(--ok)":"var(--bad)"):a?"var(--brand)":"var(--ink2)", border:"1px solid var(--sep)"}}>
+              background:i===idx?"var(--brand)":ch?(good?"var(--ok-soft)":"var(--bad-soft)"):a?"var(--brand-soft)":"var(--card)", color:i===idx?"var(--brand-ink)":ch?(good?"var(--ok)":"var(--bad)"):a?"var(--brand)":"var(--ink2)", border:"1px solid var(--sep)"}}>
               {i+1}{flags[qq.id] && <span style={{position:"absolute", top:4, right:5, width:7, height:7, borderRadius:4, background:"var(--accent)"}}/>}{!practice && notes[qq.id] && <span role="img" aria-label="has a note" style={{position:"absolute", bottom:3, right:4, display:"flex"}}><Icon name="note" size={12}/></span>}
             </button>; })}
         </div>

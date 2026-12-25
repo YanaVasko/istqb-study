@@ -115,6 +115,7 @@ scripts/offline.js    Prepares the offline copy after each build
 firestore.rules       Who can read and change saved progress
 src/
   App.js              Screens, styles and saved progress
+  theme.js            Colours and the welcome picture
   ai.js               AI help
   calc.js             Calculator
   install.js          Installing the app and offline use
@@ -122,7 +123,7 @@ src/
   sync.mjs            Joins the progress of two devices
   cloud.js            Contact with Firebase
   firebaseConfig.js   Which Firebase project to use
-  fonts/              Plus Jakarta Sans, with its license
+  fonts/              Lexend, with its license
   courses/
     index.js          List of courses
     build.js          Prepares the course data for the screens
