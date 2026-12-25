@@ -619,7 +619,7 @@ export default function App() {
     <ThemeSwitch theme={st.theme} setTheme={theme=>up(()=>({theme}))}/>
   </div>{accountSheet}<div role="status">{hello && <p className="hello"><Icon name="check" size={18}/>{hello}</p>}</div></>;
   if (welcome) return <div className="app-page welcome-page"><Shapes/>{corner}<Welcome current={isStarted(allProgress[course.id]) ? course : null} onContinue={()=>enter(course.id)} onCourses={()=>setWelcome(false)}/></div>;
-  if (home) return <div className="app-page home-page"><Shapes/>{corner}<Home progress={allProgress} onPick={enter} onWelcome={()=>setWelcome(true)}/></div>;
+  if (home) return <div className="app-page home-page"><Shapes/>{corner}<Home progress={allProgress} showProgress={!!account.user || account.waiting} onPick={enter} onWelcome={()=>setWelcome(true)}/></div>;
   if (quiz) return shared(<QuizFlow key={quiz.key} quiz={quiz} notes={st.notes} setNote={setNote} onDone={onQuizDone} onClose={()=>setQuiz(null)} onRetry={()=>setQuiz({...quiz, key:Date.now(), questions:quiz.reshuffle?shuffle(quiz.questions):quiz.questions})}/>);
 
   const screens = {
@@ -654,7 +654,8 @@ export default function App() {
 /* ═════════════ Courses ═════════════ */
 /* The start page. Each course has its own notes, exams, glossary and progress */
 const isStarted = p => !!p && (!!p.bookmark || [p.read, p.scores, p.daily].some(x=>Object.keys(x||{}).length>0));
-function Home({progress, onPick, onWelcome}) {
+/* The cards show progress only to people with an account */
+function Home({progress, showProgress, onPick, onWelcome}) {
   return (
     <main className="home">
       <header><button className="to-welcome" onClick={onWelcome}><Icon name="back" size={18}/>Back</button><h1>Choose your ISTQB course</h1><p style={{fontSize:17, lineHeight:1.45, color:"var(--ink2)", margin:"6px 0 0"}}>start your journey to becoming certified</p></header>
@@ -672,8 +673,8 @@ function Home({progress, onPick, onWelcome}) {
               </span>
               <Icon name="chev" size={20} color="var(--ink3)"/>
             </span>
-            <span style={{display:"block", width:"100%", margin:"auto 0 8px", paddingTop:14}}><Bar pct={read/topics.length*100}/></span>
-            <span style={C.small}>{isStarted(own) ? `${read} of ${topics.length} topics read${best<0 ? "" : ` · Best exam: ${best}%`}` : "Not started yet"}</span>
+            {showProgress && <><span style={{display:"block", width:"100%", margin:"auto 0 8px", paddingTop:14}}><Bar pct={read/topics.length*100}/></span>
+            <span style={C.small}>{isStarted(own) ? `${read} of ${topics.length} topics read${best<0 ? "" : ` · Best exam: ${best}%`}` : "Not started yet"}</span></>}
             </span>
           </button>
         );

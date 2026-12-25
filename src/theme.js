@@ -57,6 +57,7 @@ ${V} .home header{padding-top:calc(84px + env(safe-area-inset-top))}
 /* The page ends in blue on phones */
 @media (max-width:899px){${V} .welcome .legal a{color:#fff}}
 @media (max-width:419px){${V} .intro h1{font-size:34px}}
+@media (max-width:899px){${V} .home .cards button{min-height:104px}${V} .home .about{justify-content:center}}
 /* On phones the title of each tab stays at the top. On Learn the three shortcuts below it scroll away */
 @media (max-width:899px) and (min-height:480px){
   ${V}{--head:calc(62px + env(safe-area-inset-top))}
