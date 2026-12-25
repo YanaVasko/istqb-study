@@ -55,7 +55,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 .band .kick{font-size:14px;font-weight:550}
 @media (max-width:359px){.band h1{font-size:22px}}
 @media (max-width:429px){.tabbar button{min-width:0;font-size:11.5px}.tabbar button i{padding:3px 11px}}
-.formula{background:var(--card);border-radius:20px;padding:18px;margin-bottom:12px;scroll-margin-top:calc(var(--top,0px) + 12px)}
+.formula{background:var(--card);border-radius:20px;padding:18px;margin-bottom:12px;scroll-margin-top:calc(var(--head,var(--top,0px)) + 12px)}
 .formula h3{font:700 18px/1.25 var(--disp)}
 .formula .rule{display:grid;gap:12px;background:var(--brand-soft);border-radius:14px;padding:14px 16px;margin:12px 0;font-size:16px;font-weight:600;line-height:1.35}
 .formula .rule>div{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}
@@ -748,7 +748,7 @@ function LearnHero({st, setNav, start, goPractice}) {
     ["check", "Exams", best<0 ? "Not taken yet" : `Best: ${best}%`, goPractice],
   ];
   return (
-    <header className="band"><div className="hero">
+    <header className="band split"><div className="hero">
       <div>
         <h1>{course.name}</h1>
         <div className="kick" style={{margin:"2px 0 10px"}}>{course.code} · {read} of {topics.length} topics read</div>
@@ -1265,7 +1265,7 @@ function Glossary({view, setView, jump, onBack}) {
     <div className="read">
       <LargeTitle title="Glossary"/>
       <div style={C.pad}><ReferenceSwitch view={view} setView={setView}/></div>
-      <div style={{...C.pad, position:"sticky", top:"var(--top, 0px)", zIndex:10, background:"var(--bg)", paddingTop:8, paddingBottom:8}}>
+      <div style={{...C.pad, position:"sticky", top:"var(--head, var(--top, 0px))", zIndex:10, background:"var(--bg)", paddingTop:8, paddingBottom:8}}>
         {jump && <button onClick={onBack} style={{display:"flex", alignItems:"center", minHeight:44, color:"var(--brand)", fontSize:16, fontWeight:600}}><Icon name="back" size={20}/>Back to {jump.from.sec} keywords</button>}
         <label style={{display:"flex", alignItems:"center", gap:8, background:"var(--card2)", borderRadius:"calc(var(--rk, 1) * 12px)", padding:"0 12px", minHeight:44}}>
           <Icon name="search" size={18} color="var(--ink3)"/>

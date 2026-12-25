@@ -55,6 +55,14 @@ ${V} .home-page .shapes i:nth-child(3){width:282px;height:282px;right:-132px;top
 ${V} .home-page .shapes i:nth-child(4){display:none}
 ${V} .home header{padding-top:calc(84px + env(safe-area-inset-top))}
 @media (max-width:419px){${V} .intro h1{font-size:34px}}
+/* On phones the title of each tab stays at the top. On Learn the three shortcuts below it scroll away */
+@media (max-width:899px) and (min-height:480px){
+  ${V}{--head:calc(62px + env(safe-area-inset-top))}
+  ${V} .band,${V} .split .hero>div:first-child{position:sticky;top:0;z-index:20;padding:calc(14px + env(safe-area-inset-top)) 16px 14px;min-height:var(--head);display:grid;align-content:center}
+  ${V} .split,${V} .split .hero{display:contents}${V} .split::before{display:none}
+  ${V} .split .hero>div:first-child,${V} .split .quick{background:var(--band);color:var(--band-ink);box-shadow:0 0 0 100vmax var(--band);clip-path:inset(0 -100vmax)}
+  ${V} .split .quick{padding:2px 16px 20px;margin-bottom:12px}${V} .quick button{padding:12px 10px}
+}
 @media (min-width:900px){
   ${V} .opening{grid-template-columns:minmax(0,1.04fr) minmax(0,1fr);gap:40px;align-items:center;min-height:min(calc(100vh - 190px),640px);padding:64px 0 0}
   ${V} .intro{text-align:left}${V} .intro h1{font-size:clamp(40px,4.3vw,58px);line-height:1.04}${V} .intro p{margin:20px 0 0;font-size:20px}${V} .intro .go{justify-content:flex-start;margin-top:30px}
