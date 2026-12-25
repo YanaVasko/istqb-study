@@ -616,7 +616,7 @@ export default function App() {
   const chat = useChats(course, st);
   const enter = id => { setLearnNav(null); setTerm(null); setFormula(null); setWords("terms"); setAbout(null); setTab("learn"); setWelcome(false); setHome(false); if (id!==course.id) { setChatId(null); setOpenSec({}); openCourse(id); } };
 
-  useEffect(() => { const el=document.createElement("style"); const look=new URLSearchParams(window.location.search).get("look"); if (look) document.documentElement.dataset.look=look; el.textContent=CSS+LOOKS; document.head.appendChild(el); return ()=>el.remove(); }, []);
+  useEffect(() => { const el=document.createElement("style"); el.textContent=CSS+LOOKS; document.head.appendChild(el); return ()=>el.remove(); }, []);
   useEffect(() => {
     const apply = () => { document.documentElement.dataset.theme = shownTheme(st.theme); };
     apply(); const mq = window.matchMedia("(prefers-color-scheme: dark)"); mq.addEventListener?.("change", apply); return () => mq.removeEventListener?.("change", apply);
@@ -649,7 +649,7 @@ export default function App() {
   const accountSheet = <AccountSheet open={accountOpen} account={account} onClose={()=>setAccountOpen(false)} onEnter={afterSignIn}/>;
   const shared = body => <CourseContext.Provider value={course}><AIProvider value={{...chat, open:setAbout}}>{body}<AskSheet about={about} onClose={()=>setAbout(null)}/>{accountSheet}</AIProvider></CourseContext.Provider>;
   const corner = <><div className="corner">
-    {hasAccounts && <button className="press" onClick={()=>setAccountOpen(true)}><Icon name="user" size={18}/>{account.user || account.waiting ? "Account" : "Sign in"}</button>}
+    {hasAccounts && welcome && <button className="press" onClick={()=>setAccountOpen(true)}><Icon name="user" size={18}/>{account.user || account.waiting ? "Account" : "Sign in"}</button>}
     <ThemeSwitch theme={st.theme} setTheme={theme=>up(()=>({theme}))}/>
   </div>{accountSheet}<div role="status">{hello && <p className="hello"><Icon name="check" size={18}/>{hello}</p>}</div></>;
   if (welcome) return <div className="app-page welcome-page"><Shapes/><Backdrop/><Travellers/>{corner}<Welcome current={isStarted(allProgress[course.id]) ? course : null} onContinue={()=>enter(course.id)} onCourses={()=>setWelcome(false)}/></div>;
