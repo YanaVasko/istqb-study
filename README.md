@@ -65,6 +65,11 @@ Each course keeps its own progress, scores and notes. More courses will be added
 
 Ask for a fuller explanation of a topic or question. This currently works only in the version of the app that runs inside Claude. On the website, the Ask AI buttons are visible but don't give answers yet.
 
+### Install it like an app
+
+- Add the website to the home screen of a phone or to a computer, and open it like any other app: go to **More** and choose **Install the app**
+- Study without an internet connection after the first visit
+
 ## Your data
 
 Progress, scores and notes are saved only in your browser. They don't move to other devices, and clearing your browser data deletes them. You can also reset a course in the More tab.
@@ -89,10 +94,13 @@ The website is hosted on Vercel, which publishes every change to the `main` bran
 ```
 public/               Icons, page template and syllabus figures
 docs/                 Pictures used in this README
+scripts/offline.js    Prepares the offline copy after each build
 src/
   App.js              Screens, styles and saved progress
   ai.js               AI help
   calc.js             Calculator
+  install.js          Installing the app and offline use
+  fonts/              Plus Jakarta Sans, with its license
   courses/
     index.js          List of courses
     build.js          Prepares the course data for the screens
