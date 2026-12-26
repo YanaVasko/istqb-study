@@ -20,7 +20,7 @@ const CSS = `
   --band:#4FB3E8; --band-ink:#10223A; --band-soft:rgba(255,255,255,.42); --panel:#10223A; --btn:#10223A; --btn-ink:#FFFFFF;
   --brand:#0A609C; --brand-ink:#FFFFFF; --brand-soft:#D9EEFA; --accent:#FF7A1A;
   --ok:#17794A; --ok-soft:#DDF3E6; --bad:#C62A1E; --bad-soft:#FCE4E1; --warn:#9A5200; --warn-soft:#FFEBD6;
-  --c1:#0A609C; --c1s:#D9EEFA; --c2:#0B736A; --c2s:#D5F0EC; --c3:#B5440A; --c3s:#FFE4D3; --c4:#6B46B8; --c4s:#EAE2FA; --c5:#A3285F; --c5s:#FBE0EC; --c6:#5B6410; --c6s:#EDF0CF; --c7:#3D4F9A; --c7s:#E2E7F9;
+  --c1:#0A609C; --c1s:#D9EEFA; --c2:#0B736A; --c2s:#D5F0EC; --c3:#B5440A; --c3s:#FFE4D3; --c4:#6B46B8; --c4s:#EAE2FA; --c5:#A3285F; --c5s:#FBE0EC; --c6:#5B6410; --c6s:#EDF0CF; --c7:#3D4F9A; --c7s:#E2E7F9; --c8:#7A5200; --c8s:#FFEFC2;
   --tab:#FFFFFF; --font:"Lexend",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; --disp:"Lexend",-apple-system,"Segoe UI",sans-serif;
   color-scheme:light;
 }
@@ -29,7 +29,7 @@ const CSS = `
   --band:#12547F; --band-ink:#FFFFFF; --band-soft:rgba(255,255,255,.2); --panel:#1A3857; --btn:#4FB3E8; --btn-ink:#0B1726;
   --brand:#6CC4F2; --brand-ink:#0B1726; --brand-soft:#17405F; --accent:#FF8F3D;
   --ok:#4CCB87; --ok-soft:#143B2A; --bad:#FF8376; --bad-soft:#45211F; --warn:#FFB35C; --warn-soft:#432F19;
-  --c1:#6CC4F2; --c1s:#17405F; --c2:#4FCFC0; --c2s:#12403D; --c3:#FF9C66; --c3s:#472A1B; --c4:#B9A2F5; --c4s:#33275A; --c5:#F58FBB; --c5s:#4A2036; --c6:#C5D05A; --c6s:#363B14; --c7:#A3B4F7; --c7s:#26315F;
+  --c1:#6CC4F2; --c1s:#17405F; --c2:#4FCFC0; --c2s:#12403D; --c3:#FF9C66; --c3s:#472A1B; --c4:#B9A2F5; --c4s:#33275A; --c5:#F58FBB; --c5s:#4A2036; --c6:#C5D05A; --c6s:#363B14; --c7:#A3B4F7; --c7s:#26315F; --c8:#FFD768; --c8s:#4A3D1E;
   --tab:#0B1726; color-scheme:dark;
 }
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
@@ -178,7 +178,7 @@ const C = {
   label:{fontFamily:"var(--disp)", fontSize:20, fontWeight:700, color:"var(--ink)", letterSpacing:"-.01em", margin:"28px 0 12px"},
   small:{fontSize:13, color:"var(--ink2)"},
 };
-const CH_COLORS = Object.fromEntries([1,2,3,4,5,6,7].map(n=>[n,[`var(--c${n})`,`var(--c${n}s)`]]));
+const CH_COLORS = Object.fromEntries([1,2,3,4,5,6,7,8].map(n=>[n,[`var(--c${n})`,`var(--c${n}s)`]]));
 
 /* ═════════════ Icons (inline SVG) ═════════════ */
 const Icon = ({name, size=24, color="currentColor", stroke=2}) => {
@@ -245,6 +245,20 @@ const ART = {
       <rect x={x} y={y} width="24" height="20" rx="6" fill={on?"currentColor":PALE} opacity={on?.88:1}/>
       <path d={on?`M${x+7} ${y+10}l4 4 7-8`:`M${x+8} ${y+10}h8`} fill="none" stroke={on?"var(--band)":"currentColor"} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/>
     </g>; }))}
+  </>,
+  // Layers of a test automation framework: test scripts, business logic and core libraries
+  amber: <>
+    {[[58,20,84],[40,58,120],[22,96,156]].map(([x,y,w],i)=><rect key={y} x={x} y={y} width={w} height="28" rx="9" fill={i===1?"currentColor":PALE} opacity={i===1?.88:1}/>)}
+    {[[72,34,"currentColor",3],[56,72,"var(--band)",4],[38,110,"currentColor",5]].flatMap(([x,y,c,n])=>Array.from({length:n},(_,i)=><path key={`${y}${i}`} d={`M${x+i*(n===3?22:n===4?25:27)} ${y}h${n===3?12:14}`} stroke={c} strokeWidth="5" strokeLinecap="round"/>))}
+    {[49,87].map(y=><path key={y} d={`M100 ${y}v8`} stroke="currentColor" strokeWidth="3" strokeLinecap="round"/>)}
+  </>,
+  // Return on investment: the savings pass the investment at the turning point
+  olive: <>
+    {[[50,16],[76,28],[102,44],[128,64],[154,88]].map(([x,h],i)=><rect key={x} x={x} y={118-h} width="18" height={h} rx="5" fill={i>2?"currentColor":PALE} opacity={i>2?.5:1}/>)}
+    <path d="M36 18V118H180" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
+    <path d="M44 76L178 48" stroke="currentColor" strokeWidth="3" strokeDasharray="5 6" strokeLinecap="round"/>
+    <path d="M44 108C92 98 130 72 174 18m-10 3 10-3 1 10" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round"/>
+    <circle cx="141" cy="56" r="7.5" fill="#fff" stroke="currentColor" strokeWidth="3"/>
   </>,
 };
 const Art = ({tone, className, align="xMidYMid", fit="slice"}) => <svg className={className} viewBox="0 0 200 140" preserveAspectRatio={`${align} ${fit}`} aria-hidden="true">{ART[tone]}</svg>;
@@ -1456,13 +1470,13 @@ function More({st, up, account, openAccount}) {
         </Group>
 
         <div style={C.label}>About the exam</div>
-        <Group>{facts.map(([l,v],i)=> <Row key={l} title={l} right={<span style={{fontSize:15, color:"var(--ink2)", textAlign:"right"}}>{v}</span>} last={i===facts.length-1}/>)}</Group>
+        <Group>{facts.map(([l,v],i)=> <Row key={l} title={l} right={<span style={{fontSize:15, color:"var(--ink2)", textAlign:"right", maxWidth:"58%"}}>{v}</span>} last={i===facts.length-1}/>)}</Group>
 
         <div style={C.label}>Study time per section</div>
         <div style={{...C.card, padding:"8px 16px"}}>
           {course.syllabus.map(({ch:n, chTitle:t},i) => { const m = course.studyMinutes[n]; return (
             <div key={n} style={{padding:"12px 0", borderTop:i?"1px solid var(--sep)":"none"}}>
-              <div style={{display:"flex", justifyContent:"space-between", fontSize:15, marginBottom:6}}><span>{n}. {t}</span><span style={{fontWeight:700}}>{m} min</span></div>
+              <div style={{display:"flex", justifyContent:"space-between", gap:12, fontSize:15, marginBottom:6}}><span>{n}. {t}</span><span style={{fontWeight:700, whiteSpace:"nowrap"}}>{m} min</span></div>
               <Bar h={8} pct={m/longest*100} color={CH_COLORS[n][0]}/>
             </div>
           ); })}

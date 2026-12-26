@@ -15,8 +15,10 @@ You can study everything without an account. Sign in to see your progress. It wo
 | Foundation Level | CTFL v4.0 | A, B, C, D | Yes |
 | Advanced Level Test Management | CTAL-TM v3.0 | A, B | Yes |
 | Advanced Level Test Analyst | CTAL-TA v4.0 | A | Yes |
+| Advanced Level Test Automation Engineering | CTAL-TAE v2.0 | A | None in the syllabus |
 | Testing with Generative AI | CT-GenAI v1.1 | A | None in the syllabus |
 | AI Testing | CT-AI v2.0 | A | Yes |
+| Test Automation Strategy | CT-TAS v1.0 | A | Yes |
 
 Each course keeps its own progress, scores and notes. More courses will be added.
 
