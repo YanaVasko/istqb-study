@@ -43,14 +43,14 @@ function speak() {
   u.onend = () => { if (u === current) { at++; speak(); } };
   u.onerror = e => { if (u === current) { current = null; set({...state, status: e.error === "interrupted" || e.error === "canceled" ? "paused" : "failed"}); } };
   current = u;
-  if (state.status !== "playing" || state.sec !== piece.sec) set({...state, status: "playing", sec: piece.sec});
+  if (state.status !== "playing" || state.sec !== piece.sec || state.sub !== piece.sub) set({...state, status: "playing", sec: piece.sec, sub: piece.sub});
   synth.speak(u);
 }
 
-/* Starts a chapter, at one of its sections or at the beginning */
-export function listenTo(course, chapter, sec) {
+/* Starts a chapter, at one of its topics or at the beginning */
+export function listenTo(course, chapter, sec, sub) {
   pieces = chapterPieces(chapter);
-  at = sec ? Math.max(0, pieces.findIndex(p => p.sec === sec)) : 0;
+  at = sec ? Math.max(0, pieces.findIndex(p => p.sec === sec && p.sub === sub)) : 0;
   state = {status: "off", course: course.id, ch: chapter.ch};
   speak();
 }

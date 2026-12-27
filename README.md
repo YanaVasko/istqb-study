@@ -27,7 +27,7 @@ Each course keeps its own progress, scores and notes. More courses will be added
 ### Learn
 
 - Read the syllabus topic by topic, with the learning objectives for each section
-- Listen to a chapter, read aloud by the voice of your browser, with play and pause
+- Listen to a chapter or start at any topic, read aloud by the voice of your browser, with play and pause
 - Switch to a shorter summary of any section
 - Mark topics as read and bookmark where you stopped
 - See the keywords of each chapter and open them in the glossary

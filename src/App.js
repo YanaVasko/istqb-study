@@ -119,7 +119,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 .hello{position:fixed;z-index:30;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;align-items:center;gap:9px;width:max-content;max-width:calc(100% - 32px);padding:13px 20px;border-radius:24px;background:var(--ink);color:var(--card);font-weight:600;animation:rise .35s ease both}
 @keyframes dot{50%{opacity:.25}}
 .ask-page{--ask-bottom:calc(63px + env(safe-area-inset-bottom))}
-/* Reading aloud: a round button for each chapter, and a bar that stays on screen while a chapter is read */
+/* Reading aloud: a round button for each chapter and topic, and a bar that stays on screen while a chapter is read */
 .listen{flex:none;width:44px;height:44px;border-radius:22px;background:var(--brand-soft);color:var(--brand);display:flex;align-items:center;justify-content:center}
 .listen[data-on=true]{background:var(--btn);color:var(--btn-ink)}
 .player{position:fixed;z-index:29;left:50%;transform:translateX(-50%);bottom:calc(71px + env(safe-area-inset-bottom));width:calc(100% - 24px);max-width:480px;display:flex;align-items:center;gap:6px;padding:8px;border-radius:30px;background:var(--card);border:1px solid var(--sep);box-shadow:0 10px 30px rgba(16,34,58,.24)}
@@ -679,7 +679,7 @@ export default function App() {
   return shared(
     <div className={`shell${listening.status!=="off" ? " listening" : ""}`}>
       <main className="shell-main">{screens[tab]}</main>
-      <Player openSection={s=>{ setTerm(null); setFormula(null); setLearnNav({ch:s.ch, sec:s.id}); setTab("learn"); }}/>
+      <Player openTopic={(s, x)=>{ setTerm(null); setFormula(null); setLearnNav({ch:s.ch, sec:s.id, sub:`${s.id}|${x.id}`}); setTab("learn"); }}/>
       <nav className="tabbar">
         <div className="tabbar-in">
           <span className="app-name">ISTQB Study</span>
@@ -749,31 +749,22 @@ function Welcome({current, onContinue, onCourses}) {
 }
 
 /* ═════════════ Reading aloud ═════════════ */
-/* Play and pause for one chapter. With a section, a chapter that is not being read yet starts there */
-function useChapterAudio(ch, sec) {
-  const course = useCourse(), now = useListening(), mine = now.status!=="off" && now.course===course.id && now.ch===ch.ch;
-  const playing = mine && now.status==="playing";
-  return {playing, started:mine, toggle:() => playing ? pauseListening() : mine ? resumeListening() : listenTo(course, ch, sec)};
-}
-function ListenButton({ch}) {
-  const {playing, toggle} = useChapterAudio(ch);
+const PlayButton = ({playing, onClick, what}) => <button className="press listen" data-on={playing} onClick={onClick} aria-label={`${playing ? "Pause" : "Listen to"} ${what}`}><Icon name={playing?"pause":"play"} size={20}/></button>;
+/* Play and pause for a chapter, or for one topic of it. Reading goes on with the next topic until the end of the chapter */
+function ListenButton({ch, sec, sub}) {
+  const course = useCourse(), now = useListening();
   if (!canListen) return null;
-  return <button className="press listen" data-on={playing} onClick={toggle} aria-label={`${playing ? "Pause" : "Listen to"} chapter ${ch.ch}, ${ch.chTitle}`}><Icon name={playing?"pause":"play"} size={20}/></button>;
+  const mine = now.status!=="off" && now.course===course.id && now.ch===ch.ch && (!sub || (now.sec===sec.id && now.sub===sub.id)), playing = mine && now.status==="playing";
+  return <PlayButton playing={playing} what={sub ? `${sub.id.replace(" Intro","")} ${sub.title}` : `chapter ${ch.ch}, ${ch.chTitle}`} onClick={() => playing ? pauseListening() : mine ? resumeListening() : listenTo(course, ch, sec?.id, sub?.id)}/>;
 }
-function ListenFromHere({ch, sec}) {
-  const {playing, started, toggle} = useChapterAudio(ch, sec.id), course = useCourse(), now = useListening();
-  if (!canListen) return null;
-  const here = started && now.sec===sec.id; // another section of this chapter may be the one being read
-  return <Btn kind="secondary" style={{marginTop:14}} onClick={here ? toggle : ()=>listenTo(course, ch, sec.id)}><AskLabel icon={here && playing ? "pause" : "play"}>{here && playing ? "Pause" : here ? "Continue listening" : "Listen from this section"}</AskLabel></Btn>;
-}
-function Player({openSection}) {
+function Player({openTopic}) {
   const course = useCourse(), now = useListening();
   if (now.status==="off" || now.course!==course.id) return null;
-  const sec = course.sections.find(s=>s.id===now.sec), playing = now.status==="playing";
+  const sec = course.sections.find(s=>s.id===now.sec), sub = sec.subsections.find(x=>x.id===now.sub), playing = now.status==="playing";
   return (
     <section className="player" aria-label="Reading aloud">
-      <button className="press listen" data-on="true" onClick={playing ? pauseListening : resumeListening} aria-label={playing ? "Pause" : "Continue listening"}><Icon name={playing?"pause":"play"} size={20}/></button>
-      <button className="where" onClick={()=>openSection(sec)}><b>{sec.id} {sec.title}</b><small role="status">{now.status==="failed" ? "This browser could not read it aloud. Try again" : `Chapter ${now.ch}${playing ? "" : " · Paused"}`}</small></button>
+      <PlayButton playing={playing} what="the rest" onClick={playing ? pauseListening : resumeListening}/>
+      <button className="where" onClick={()=>openTopic(sec, sub)}><b>{sub.id.replace(" Intro","")} {sub.title}</b><small role="status">{now.status==="failed" ? "This browser could not read it aloud. Try again" : `Chapter ${now.ch}${playing ? "" : " · Paused"}`}</small></button>
       <button className="end" onClick={stopListening} aria-label="Stop listening"><Icon name="close" size={20}/></button>
     </section>
   );
@@ -847,7 +838,7 @@ function Learn({st, up, nav, setNav, start, goPractice, openTerm, openFormulas})
   if (nav) {
     const ch = course.syllabus.find(c=>c.ch===nav.ch), sec = ch.sections.find(s=>s.id===nav.sec);
     const [c, cs] = CH_COLORS[ch.ch];
-    const items = view==="full" ? sec.subsections.map(s=>({key:`${sec.id}|${s.id}`, title:`${s.id.replace(" Intro","")} ${s.title}`, body:s.content, readable:true}))
+    const items = view==="full" ? sec.subsections.map(s=>({key:`${sec.id}|${s.id}`, title:`${s.id.replace(" Intro","")} ${s.title}`, body:s.content, readable:true, sub:s}))
                                 : sec.loAnswers.map(l=>({key:`lo|${l.id}`, title:l.q, tag:l.id, body:l.a}));
     const readN = sec.subsections.filter(s=>st.read[`${sec.id}|${s.id}`]).length;
     const mini = course.sectionQuiz[sec.id], formulas = (course.formulas||[]).flatMap(g=>g.items).filter(f=>f.sec===sec.id).length;
@@ -859,7 +850,6 @@ function Learn({st, up, nav, setNav, start, goPractice, openTerm, openFormulas})
           <h1 style={{...C.h1, fontSize:28, margin:"10px 0 4px"}}>{sec.title}</h1>
           {shows && <><div style={C.small}>{readN} of {sec.subsections.length} topics read</div>
           <div style={{marginTop:10}}><Bar pct={readN/sec.subsections.length*100} color={c}/></div></>}
-          <ListenFromHere ch={ch} sec={sec}/>
 
           <div style={C.label}>Learning objectives</div>
           <Group style={{padding:"6px 16px"}}>
@@ -877,7 +867,8 @@ function Learn({st, up, nav, setNav, start, goPractice, openTerm, openFormulas})
             const isOpen = open[it.key], isRead = st.read[it.key];
             return (
               <div key={it.key} ref={el=>subRefs.current[it.key]=el} style={{...C.card, marginBottom:10, overflow:"hidden", scrollMarginTop:"calc(var(--top, 0px) + 70px)"}}>
-                <button onClick={()=>setOpen(o=>({...o,[it.key]:!o[it.key]}))} aria-expanded={!!isOpen} style={{display:"flex", width:"100%", textAlign:"left", alignItems:"center", gap:12, padding:"14px 16px", minHeight:56}}>
+                <div style={{display:"flex", alignItems:"center", paddingRight:it.sub&&canListen?12:0}}>
+                <button onClick={()=>setOpen(o=>({...o,[it.key]:!o[it.key]}))} aria-expanded={!!isOpen} style={{display:"flex", flex:1, minWidth:0, textAlign:"left", alignItems:"center", gap:12, padding:"14px 16px", minHeight:56}}>
                   {shows && it.readable && <span style={{width:24, height:24, borderRadius:"calc(var(--rk, 1) * 12px)", flex:"none", display:"flex", alignItems:"center", justifyContent:"center", background:isRead?"var(--ok)":"transparent", border:isRead?"none":"2px solid var(--sep)"}}>{isRead && <Icon name="tick" size={15} color="#fff" stroke={3}/>}</span>}
                   <div style={{flex:1}}>
                     {it.tag && <div style={{fontSize:12, fontWeight:700, color:c, marginBottom:2}}>{it.tag}</div>}
@@ -885,6 +876,8 @@ function Learn({st, up, nav, setNav, start, goPractice, openTerm, openFormulas})
                   </div>
                   <span style={{transform:isOpen?"rotate(90deg)":"none", transition:"transform .2s", display:"flex"}}><Icon name="chev" size={18} color="var(--ink3)"/></span>
                 </button>
+                {it.sub && <ListenButton ch={ch} sec={sec} sub={it.sub}/>}
+                </div>
                 {isOpen && (
                   <div style={{padding:"0 16px 16px", fontSize:16, lineHeight:1.6, color:"var(--ink2)", animation:"fade .2s"}}>
                     <RichText text={it.body}/>
@@ -1374,7 +1367,7 @@ function Glossary({view, setView, jump, onBack}) {
 }
 
 /* ═════════════ Ask AI ═════════════ */
-const AskLabel = ({children, icon="ask"}) => <span style={{display:"inline-flex", alignItems:"center", gap:8}}><Icon name={icon} size={20}/>{children}</span>;
+const AskLabel = ({children}) => <span style={{display:"inline-flex", alignItems:"center", gap:8}}><Icon name="ask" size={20}/>{children}</span>;
 function AskBox({onSend, busy, onStop, placeholder, inset, autoFocus}) {
   const [text, setText] = useState("");
   const send = () => { const t = text.trim(); if (!t || busy) return; setText(""); onSend(t); };

@@ -48,13 +48,14 @@ export function speechPieces(text) {
   return out.map(clean).filter(Boolean).flatMap(pieces);
 }
 
-/* Everything that is read for a chapter. Each piece knows its section, so reading can start at any of them */
+/* Everything that is read for a chapter. Each piece knows its section and topic, so reading can start at any of them */
 export function chapterPieces(chapter) {
-  const out = [], add = (sec, text) => speechPieces(text).forEach(t => out.push({ sec, text: t }));
+  const out = [], add = (sec, sub, text) => speechPieces(text).forEach(t => out.push({ sec, sub, text: t }));
   chapter.sections.forEach((s, i) => {
-    if (!i) add(s.id, `Chapter ${chapter.ch}: ${chapter.chTitle}`);
-    add(s.id, `Section ${s.id}: ${s.title.trim()}`);
-    s.subsections.forEach(x => { if (x.title !== "Introduction" && x.title.trim() !== s.title.trim()) add(s.id, x.title); add(s.id, x.content); });
+    const first = s.subsections[0].id;
+    if (!i) add(s.id, first, `Chapter ${chapter.ch}: ${chapter.chTitle}`);
+    add(s.id, first, `Section ${s.id}: ${s.title.trim()}`);
+    s.subsections.forEach(x => { if (x.title !== "Introduction" && x.title.trim() !== s.title.trim()) add(s.id, x.id, x.title); add(s.id, x.id, x.content); });
   });
   return out;
 }
