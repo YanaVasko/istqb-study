@@ -764,7 +764,7 @@ function Player({openTopic}) {
   return (
     <section className="player" aria-label="Reading aloud">
       <PlayButton playing={playing} what="the rest" onClick={playing ? pauseListening : resumeListening}/>
-      <button className="where" onClick={()=>openTopic(sec, sub)}><b>{sub.id.replace(" Intro","")} {sub.title}</b><small role="status">{now.status==="failed" ? "This browser could not read it aloud. Try again" : `Chapter ${now.ch}${playing ? "" : " · Paused"}`}</small></button>
+      <button className="where" onClick={()=>openTopic(sec, sub)}><b>{sub.id.replace(" Intro","")} {sub.title}</b><small role="status">{now.status==="failed" ? "No sound from this browser. Tap play to try again" : `Chapter ${now.ch}${playing ? "" : " · Paused"}`}</small></button>
       <button className="end" onClick={stopListening} aria-label="Stop listening"><Icon name="close" size={20}/></button>
     </section>
   );
