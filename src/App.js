@@ -2,6 +2,7 @@ import { Fragment, useState, useEffect, useRef, useMemo, createContext, useConte
 import { COURSES } from "./courses";
 import { AIProvider, useAI, useChats, topicAbout, questionAbout, aiCanRun, copyText } from "./ai";
 import { useInstall } from "./install";
+import { canListen, useListening, listenTo, pauseListening, resumeListening, stopListening } from "./listen";
 import { THEME, Scene, Shapes } from "./theme";
 import { useAccount, hasAccounts, messageFor } from "./account";
 import { EMPTY, display, press } from "./calc";
@@ -118,6 +119,15 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 .hello{position:fixed;z-index:30;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;align-items:center;gap:9px;width:max-content;max-width:calc(100% - 32px);padding:13px 20px;border-radius:24px;background:var(--ink);color:var(--card);font-weight:600;animation:rise .35s ease both}
 @keyframes dot{50%{opacity:.25}}
 .ask-page{--ask-bottom:calc(63px + env(safe-area-inset-bottom))}
+/* Reading aloud: a round button for each chapter, and a bar that stays on screen while a chapter is read */
+.listen{flex:none;width:44px;height:44px;border-radius:22px;background:var(--brand-soft);color:var(--brand);display:flex;align-items:center;justify-content:center}
+.listen[data-on=true]{background:var(--btn);color:var(--btn-ink)}
+.player{position:fixed;z-index:29;left:50%;transform:translateX(-50%);bottom:calc(71px + env(safe-area-inset-bottom));width:calc(100% - 24px);max-width:480px;display:flex;align-items:center;gap:6px;padding:8px;border-radius:30px;background:var(--card);border:1px solid var(--sep);box-shadow:0 10px 30px rgba(16,34,58,.24)}
+.player .where{flex:1;min-width:0;min-height:44px;padding:0 6px;text-align:left}
+.player b,.player small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.player b{font-size:15px;font-weight:650}.player small{font-size:13px;color:var(--ink2)}
+.player .end{flex:none;width:44px;height:44px;display:flex;align-items:center;justify-content:center;color:var(--ink2)}
+.shell.listening .shell-main{padding-bottom:calc(172px + env(safe-area-inset-bottom))}
+.shell.listening .ask-page{--ask-bottom:calc(140px + env(safe-area-inset-bottom))}
 /* Tools for exams: a calculator that floats over the question, and a note under the question text */
 .tools{display:flex;justify-content:center;gap:8px;margin-top:8px}
 .tools button{min-height:40px;padding:0 16px;border-radius:20px;background:var(--card2);color:var(--ink);font-size:14px;font-weight:600;display:flex;align-items:center;gap:7px}
@@ -162,6 +172,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
   .hero{grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:56px;align-items:center}
   .quick button{padding:13px 16px;font-size:14px}.quick{gap:12px}
   .ask-page{--ask-bottom:0px}
+  .player{bottom:20px}.shell.listening .shell-main{padding-bottom:110px}.shell.listening .ask-page{--ask-bottom:90px}
   .grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:24px;align-items:start}
   .grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:24px;align-items:start}
   .practice{grid-template-areas:"a b"}
@@ -194,7 +205,7 @@ const Icon = ({name, size=24, color="currentColor", stroke=2}) => {
     bookmark:"M6 3h12v18l-6-4-6 4z", grid:"M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z",
     user:"M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5", search:"M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.3-4.3", retry:"M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5",
     target:"M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10zM12 13a1 1 0 1 0 0-2 1 1 0 0 0 0 2z",
-    ask:"M20.5 12a8 8 0 0 1-8 8H4l1.8-3A8 8 0 1 1 20.5 12zM9 12h.01M12.5 12h.01M16 12h.01", send:"M12 19V5M6 11l6-6 6 6", stop:"M8 8h8v8H8z", trash:"M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13",
+    ask:"M20.5 12a8 8 0 0 1-8 8H4l1.8-3A8 8 0 1 1 20.5 12zM9 12h.01M12.5 12h.01M16 12h.01", send:"M12 19V5M6 11l6-6 6 6", stop:"M8 8h8v8H8z", play:"M8 5v14l11-7z", pause:"M8 5v14M16 5v14", trash:"M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13",
     calc:"M6 2h12a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1zM8.5 6h7v3h-7zM8.5 13h.01M12 13h.01M15.5 13h.01M8.5 17.5h.01M12 17.5h.01M15.5 17.5h.01", sun:"M12 16.5a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9zM12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4", moon:"M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11z", note:"M4 20h4L19 9l-4-4L4 16zM13 7l4 4",
     tick:"M5 12.5 10 17 19 7", calendar:"M4 6h16v15H4zM4 10h16M8 3v4M16 3v4",
   }[name];
@@ -620,6 +631,10 @@ export default function App() {
 
   useEffect(() => { if (opensMore) window.history.replaceState(null, "", window.location.pathname); }, []);
 
+  const listening = useListening();
+  useEffect(() => { if (quiz) pauseListening(); }, [quiz]); // no reading aloud during questions
+  useEffect(() => { if (home) stopListening(); }, [home]); // the learner left the course
+
   const start = q => setQuiz(q);
   const chooseMode = set => setSheet(set);
   const setNote = (id, text) => up(p => { const {[id]:_, ...rest} = p.notes; return {notes:text ? {...rest, [id]:text} : rest}; });
@@ -662,8 +677,9 @@ export default function App() {
   };
   const tabs = [["learn","Learn","book"],["practice","Practice","check"],["ask","Ask AI","ask"],["glossary",course.formulas?"Reference":"Glossary","abc"],["more","More","more"]];
   return shared(
-    <div className="shell">
+    <div className={`shell${listening.status!=="off" ? " listening" : ""}`}>
       <main className="shell-main">{screens[tab]}</main>
+      <Player openSection={s=>{ setTerm(null); setFormula(null); setLearnNav({ch:s.ch, sec:s.id}); setTab("learn"); }}/>
       <nav className="tabbar">
         <div className="tabbar-in">
           <span className="app-name">ISTQB Study</span>
@@ -729,6 +745,37 @@ function Welcome({current, onContinue, onCourses}) {
       </div>
       <Legal/>
     </main>
+  );
+}
+
+/* ═════════════ Reading aloud ═════════════ */
+/* Play and pause for one chapter. With a section, a chapter that is not being read yet starts there */
+function useChapterAudio(ch, sec) {
+  const course = useCourse(), now = useListening(), mine = now.status!=="off" && now.course===course.id && now.ch===ch.ch;
+  const playing = mine && now.status==="playing";
+  return {playing, started:mine, toggle:() => playing ? pauseListening() : mine ? resumeListening() : listenTo(course, ch, sec)};
+}
+function ListenButton({ch}) {
+  const {playing, toggle} = useChapterAudio(ch);
+  if (!canListen) return null;
+  return <button className="press listen" data-on={playing} onClick={toggle} aria-label={`${playing ? "Pause" : "Listen to"} chapter ${ch.ch}, ${ch.chTitle}`}><Icon name={playing?"pause":"play"} size={20}/></button>;
+}
+function ListenFromHere({ch, sec}) {
+  const {playing, started, toggle} = useChapterAudio(ch, sec.id), course = useCourse(), now = useListening();
+  if (!canListen) return null;
+  const here = started && now.sec===sec.id; // another section of this chapter may be the one being read
+  return <Btn kind="secondary" style={{marginTop:14}} onClick={here ? toggle : ()=>listenTo(course, ch, sec.id)}><AskLabel icon={here && playing ? "pause" : "play"}>{here && playing ? "Pause" : here ? "Continue listening" : "Listen from this section"}</AskLabel></Btn>;
+}
+function Player({openSection}) {
+  const course = useCourse(), now = useListening();
+  if (now.status==="off" || now.course!==course.id) return null;
+  const sec = course.sections.find(s=>s.id===now.sec), playing = now.status==="playing";
+  return (
+    <section className="player" aria-label="Reading aloud">
+      <button className="press listen" data-on="true" onClick={playing ? pauseListening : resumeListening} aria-label={playing ? "Pause" : "Continue listening"}><Icon name={playing?"pause":"play"} size={20}/></button>
+      <button className="where" onClick={()=>openSection(sec)}><b>{sec.id} {sec.title}</b><small role="status">{now.status==="failed" ? "This browser could not read it aloud. Try again" : `Chapter ${now.ch}${playing ? "" : " · Paused"}`}</small></button>
+      <button className="end" onClick={stopListening} aria-label="Stop listening"><Icon name="close" size={20}/></button>
+    </section>
   );
 }
 
@@ -812,6 +859,7 @@ function Learn({st, up, nav, setNav, start, goPractice, openTerm, openFormulas})
           <h1 style={{...C.h1, fontSize:28, margin:"10px 0 4px"}}>{sec.title}</h1>
           {shows && <><div style={C.small}>{readN} of {sec.subsections.length} topics read</div>
           <div style={{marginTop:10}}><Bar pct={readN/sec.subsections.length*100} color={c}/></div></>}
+          <ListenFromHere ch={ch} sec={sec}/>
 
           <div style={C.label}>Learning objectives</div>
           <Group style={{padding:"6px 16px"}}>
@@ -877,6 +925,7 @@ function Learn({st, up, nav, setNav, start, goPractice, openTerm, openFormulas})
                   <div style={{fontFamily:"var(--disp)", fontSize:21, fontWeight:700, lineHeight:1.2}}>{ch.chTitle}</div>
                   <div style={C.small}>{ch.time} · {shows ? `${rn}/${subs.length} topics read` : `${subs.length} topics`}</div>
                 </div>
+                <ListenButton ch={ch}/>
               </div>
               <Group>
                 {ch.sections.map((s,i) => {
@@ -1325,7 +1374,7 @@ function Glossary({view, setView, jump, onBack}) {
 }
 
 /* ═════════════ Ask AI ═════════════ */
-const AskLabel = ({children}) => <span style={{display:"inline-flex", alignItems:"center", gap:8}}><Icon name="ask" size={20}/>{children}</span>;
+const AskLabel = ({children, icon="ask"}) => <span style={{display:"inline-flex", alignItems:"center", gap:8}}><Icon name={icon} size={20}/>{children}</span>;
 function AskBox({onSend, busy, onStop, placeholder, inset, autoFocus}) {
   const [text, setText] = useState("");
   const send = () => { const t = text.trim(); if (!t || busy) return; setText(""); onSend(t); };
