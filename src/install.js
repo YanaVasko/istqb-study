@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 const inClaude = () => window.top !== window.self || !!window.claude;
 const installed = () => window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
 const ua = window.navigator.userAgent;
-const isIOS = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && window.navigator.maxTouchPoints > 1);
+export const isIOS = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && window.navigator.maxTouchPoints > 1);
 const isMacSafari = !isIOS && /Macintosh/.test(ua) && /Version\/[\d.]+ .*Safari/.test(ua) && !/Chrome|Chromium|Edg/.test(ua);
 
 /* The browser offers installation once, early on, so keep the offer until the learner asks for it */
