@@ -30,6 +30,7 @@ Each course keeps its own progress, scores and notes. More courses will be added
 - Listen to a chapter or start at any topic, read aloud by the voice of your browser, with play and pause
 - Switch to a shorter summary of any section
 - Mark topics as read and bookmark where you stopped
+- Choose your exam date in a calendar and see how many days are left
 - See the keywords of each chapter and open them in the glossary
 
 ### Sample exams
@@ -123,6 +124,7 @@ src/
   theme.js            Colours and the welcome picture
   ai.js               AI help
   calc.js             Calculator
+  calendar.js         Calendar for the exam date
   install.js          Installing the app and offline use
   listen.js           Reading a chapter aloud
   speechText.mjs      Prepares syllabus text for reading aloud

@@ -6,6 +6,7 @@ import { canListen, useListening, listenTo, pauseListening, resumeListening, sto
 import { THEME, Scene, Shapes } from "./theme";
 import { useAccount, hasAccounts, messageFor } from "./account";
 import { EMPTY, display, press } from "./calc";
+import { Calendar, formatDay } from "./calendar";
 
 const FIGURES = "./figures/";
 const CourseContext = createContext(COURSES[0]);
@@ -128,6 +129,18 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 .player .end{flex:none;width:44px;height:44px;display:flex;align-items:center;justify-content:center;color:var(--ink2)}
 .shell.listening .shell-main{padding-bottom:calc(172px + env(safe-area-inset-bottom))}
 .shell.listening .ask-page{--ask-bottom:calc(140px + env(safe-area-inset-bottom))}
+/* The calendar for the exam date */
+.calendar{background:var(--card);border-radius:20px;box-shadow:var(--lift);padding:8px 10px 12px}
+.calendar header{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px}
+.calendar header b{font:700 18px/1.2 var(--disp)}
+.calendar header button{width:44px;height:44px;display:flex;align-items:center;justify-content:center;color:var(--brand)}
+.calendar button:disabled{color:var(--ink3);opacity:.5;cursor:default}
+.calendar .days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;justify-items:center;text-align:center}
+.calendar abbr{font-size:13px;font-weight:600;color:var(--ink2);text-decoration:none;padding:6px 0}
+.calendar .days button{width:100%;max-width:44px;height:44px;border-radius:22px;font-size:16px;font-weight:550;font-variant-numeric:tabular-nums}
+.calendar .days button[aria-current]{box-shadow:inset 0 0 0 2px var(--brand)}
+.calendar .days button[aria-pressed=true]{background:var(--btn);color:var(--btn-ink);font-weight:700}
+@media (hover:hover){.calendar .days button:not(:disabled):not([aria-pressed=true]):hover{background:var(--brand-soft)}}
 /* Tools for exams: a calculator that floats over the question, and a note under the question text */
 .tools{display:flex;justify-content:center;gap:8px;margin-top:8px}
 .tools button{min-height:40px;padding:0 16px;border-radius:20px;background:var(--card2);color:var(--ink);font-size:14px;font-weight:600;display:flex;align-items:center;gap:7px}
@@ -279,7 +292,7 @@ const todayStr = () => { const d=new Date(); return `${d.getFullYear()}-${String
 const daysBetween = (a,b) => Math.round((new Date(b+"T12:00")-new Date(a+"T12:00"))/864e5);
 /* Settings are shared; progress is kept separately for each course */
 const SETTINGS = {onboarded:false, theme:"system", courseId:"ctal-tm-v3"};
-const PROGRESS = {mistakes:[], read:{}, bookmark:null, scores:{}, streak:{count:0,last:""}, daily:{}, notes:{}};
+const PROGRESS = {mistakes:[], read:{}, bookmark:null, scores:{}, streak:{count:0,last:""}, daily:{}, notes:{}, examDate:null};
 function migrateOld(raw){ // the first version of the app had one course and other question ids
   const course = COURSES.find(c=>c.id==="ctal-tm-v3");
   const {onboarded, theme, ...progress} = raw;
@@ -827,6 +840,28 @@ function LearnHero({st, setNav, start, goPractice}) {
     </div></header>
   );
 }
+/* The day the learner has booked the exam, with the days left. It is their own note, so it shows without an account too */
+function ExamDate({date, onChange, last}) {
+  const course = useCourse(), today = todayStr();
+  const [open, setOpen] = useState(false), [picked, setPicked] = useState(null);
+  const left = date ? daysBetween(today, date) : 0;
+  const inDays = n => n===0 ? "today" : n===1 ? "tomorrow" : `in ${n} days`;
+  const title = !date ? "Add your exam date" : left<0 ? "Your exam date has passed" : left===0 ? "Your exam is today. Good luck!" : `Your exam is ${inDays(left)}`;
+  const save = day => { onChange(day); setOpen(false); };
+  return <>
+    <Row last={last} onClick={()=>{ setPicked(date>=today ? date : null); setOpen(true); }} left={<SquareIcon name="calendar" tone="brand"/>} title={title} sub={date ? formatDay(date) : "See how many days you have left to study"}/>
+    <Sheet open={open} onClose={()=>setOpen(false)} title="When is your exam?">
+      <p style={{textAlign:"center", color:"var(--ink2)", fontSize:15, margin:"0 0 12px"}}>{course.name}</p>
+      <Calendar value={picked} today={today} onChange={setPicked}/>
+      <p role="status" style={{textAlign:"center", fontSize:15, fontWeight:600, minHeight:22, margin:"14px 0"}}>{picked ? `${formatDay(picked)}, ${inDays(daysBetween(today, picked))}` : "Choose a day"}</p>
+      <div style={{display:"grid", gap:8}}>
+        <Btn disabled={!picked} onClick={()=>save(picked)}>Save date</Btn>
+        {date && <Btn kind="danger" onClick={()=>save(null)}>Remove date</Btn>}
+        <Btn kind="plain" onClick={()=>setOpen(false)}>Cancel</Btn>
+      </div>
+    </Sheet>
+  </>;
+}
 function Learn({st, up, nav, setNav, start, goPractice, openTerm, openFormulas}) {
   const course = useCourse(), shows = useShowsProgress();
   const ai = useAI();
@@ -905,7 +940,10 @@ function Learn({st, up, nav, setNav, start, goPractice, openTerm, openFormulas})
     <div>
       <LearnHero st={st} setNav={setNav} start={start} goPractice={goPractice}/>
       <div style={C.pad}>
-        {course.formulas && <Group style={{marginTop:14}}><Row last onClick={()=>openFormulas()} left={<SquareIcon name="calc" tone="brand"/>} title="Formulas with examples" sub={`${course.formulas.flatMap(g=>g.items).length} formulas for the calculation questions`}/></Group>}
+        <Group style={{marginTop:14}}>
+          <ExamDate date={st.examDate} onChange={examDate=>up(()=>({examDate}))} last={!course.formulas}/>
+          {course.formulas && <Row last onClick={()=>openFormulas()} left={<SquareIcon name="calc" tone="brand"/>} title="Formulas with examples" sub={`${course.formulas.flatMap(g=>g.items).length} formulas for the calculation questions`}/>}
+        </Group>
         <div className="grid3">
         {course.syllabus.map(ch => {
           const [c, cs] = CH_COLORS[ch.ch];
@@ -1549,7 +1587,7 @@ function More({st, up, account, openAccount}) {
       </Sheet>
       {out.dialogs}
       <Confirm open={reset} title={`Reset ${course.name}?`} text={`This deletes your scores, mistakes, notes and reading progress in this course only${account.user ? ", on all your devices" : ""}. It can't be undone.`} ok="Reset" danger onCancel={()=>setReset(false)}
-        onOk={()=>{ up(()=>({...PROGRESS})); setReset(false); }}/>
+        onOk={()=>{ up(p=>({...PROGRESS, examDate:p.examDate})); setReset(false); }}/>
     </div>
   );
 }
