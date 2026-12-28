@@ -840,7 +840,7 @@ function LearnHero({st, setNav, start, goPractice}) {
     </div></header>
   );
 }
-/* The day the learner has booked the exam, with the days left. It is their own note, so it shows without an account too */
+/* The day the learner has booked the exam, with the days left. Only for people who are signed in */
 function ExamDate({date, onChange, last}) {
   const course = useCourse(), today = todayStr();
   const [open, setOpen] = useState(false), [picked, setPicked] = useState(null);
@@ -940,10 +940,10 @@ function Learn({st, up, nav, setNav, start, goPractice, openTerm, openFormulas})
     <div>
       <LearnHero st={st} setNav={setNav} start={start} goPractice={goPractice}/>
       <div style={C.pad}>
-        <Group style={{marginTop:14}}>
-          <ExamDate date={st.examDate} onChange={examDate=>up(()=>({examDate}))} last={!course.formulas}/>
+        {(shows || course.formulas) && <Group style={{marginTop:14}}>
+          {shows && <ExamDate date={st.examDate} onChange={examDate=>up(()=>({examDate}))} last={!course.formulas}/>}
           {course.formulas && <Row last onClick={()=>openFormulas()} left={<SquareIcon name="calc" tone="brand"/>} title="Formulas with examples" sub={`${course.formulas.flatMap(g=>g.items).length} formulas for the calculation questions`}/>}
-        </Group>
+        </Group>}
         <div className="grid3">
         {course.syllabus.map(ch => {
           const [c, cs] = CH_COLORS[ch.ch];

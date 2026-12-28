@@ -30,7 +30,6 @@ Each course keeps its own progress, scores and notes. More courses will be added
 - Listen to a chapter or start at any topic, read aloud by the voice of your browser, with play and pause
 - Switch to a shorter summary of any section
 - Mark topics as read and bookmark where you stopped
-- Choose your exam date in a calendar and see how many days are left
 - See the keywords of each chapter and open them in the glossary
 
 ### Sample exams
@@ -73,6 +72,7 @@ Each course keeps its own progress, scores and notes. More courses will be added
 ### Accounts (optional)
 
 - Create an account with an email and password to use the same progress on all your devices
+- Choose your exam date in a calendar and see how many days are left
 - See your progress: topics read, bookmark, best scores and what you have practised
 - What you did before signing in is added to the account
 - Progress stays until you delete it. Signing out removes it from the device and keeps it in the account
