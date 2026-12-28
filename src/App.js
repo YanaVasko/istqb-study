@@ -292,7 +292,7 @@ const todayStr = () => { const d=new Date(); return `${d.getFullYear()}-${String
 const daysBetween = (a,b) => Math.round((new Date(b+"T12:00")-new Date(a+"T12:00"))/864e5);
 /* Settings are shared; progress is kept separately for each course */
 const SETTINGS = {onboarded:false, theme:"system", courseId:"ctal-tm-v3"};
-const PROGRESS = {mistakes:[], read:{}, bookmark:null, scores:{}, streak:{count:0,last:""}, daily:{}, notes:{}, examDate:null};
+const PROGRESS = {mistakes:[], read:{}, bookmark:null, scores:{}, streak:{count:0,last:""}, daily:{}, notes:{}, examDate:null, examReminded:""};
 function migrateOld(raw){ // the first version of the app had one course and other question ids
   const course = COURSES.find(c=>c.id==="ctal-tm-v3");
   const {onboarded, theme, ...progress} = raw;
@@ -315,8 +315,9 @@ function useAppState(){
     next.progress[course.id] = own;
     return next;
   });
+  const reminded = (id, key) => setRoot(r => ({...r, progress:{...r.progress, [id]:{...PROGRESS, ...r.progress[id], examReminded:key}}}));
   const open = id => setRoot(r => ({...r, onboarded:true, courseId:id||r.courseId}));
-  return [view(root), up, course, root.progress, open, useAccount(root, setRoot)];
+  return [view(root), up, course, root.progress, open, useAccount(root, setRoot), reminded];
 }
 
 /* ═════════════ Quiz helpers ═════════════ */
@@ -612,7 +613,7 @@ function AccountSheet({open, account, onClose, onEnter, from}) {
 
 /* ═════════════ App ═════════════ */
 export default function App() {
-  const [st, up, course, allProgress, openCourse, account] = useAppState();
+  const [st, up, course, allProgress, openCourse, account, reminded] = useAppState();
   const [accountOpen, setAccountOpen] = useState(false);
   const [hello, setHello] = useState(""); // a short greeting after signing in
   const [welcome, setWelcome] = useState(!opensMore); // the front page, shown each time the app opens
@@ -670,17 +671,18 @@ export default function App() {
   const accountSheet = <AccountSheet from={welcome ? "" : "?from=more"} open={accountOpen} account={account} onClose={()=>setAccountOpen(false)} onEnter={afterSignIn}/>;
   const showsProgress = !hasAccounts || !!account.user || account.waiting;
   const seen = showsProgress ? st : {...st, read:{}, scores:{}, daily:{}, bookmark:null}; // what the screens may show
+  const reminder = showsProgress && !accountOpen && <ExamReminder progress={allProgress} onSeen={reminded} onOpen={enter}/>;
   const shared = body => <CourseContext.Provider value={course}><ProgressContext.Provider value={showsProgress}><AIProvider value={{...chat, open:setAbout}}>{body}<AskSheet about={about} onClose={()=>setAbout(null)}/>{accountSheet}</AIProvider></ProgressContext.Provider></CourseContext.Provider>;
   const corner = <><div className="corner">
     {hasAccounts && welcome && <button className="press" onClick={()=>setAccountOpen(true)}><Icon name="user" size={18}/>{account.user || account.waiting ? "Account" : "Sign in"}</button>}
     <ThemeSwitch theme={st.theme} setTheme={theme=>up(()=>({theme}))}/>
   </div>{accountSheet}<div role="status">{hello && <p className="hello"><Icon name="check" size={18}/>{hello}</p>}</div></>;
   if (welcome) return <div className="app-page welcome-page"><Shapes/>{corner}<Welcome current={isStarted(allProgress[course.id]) ? course : null} onContinue={()=>enter(course.id)} onCourses={()=>setWelcome(false)}/></div>;
-  if (home) return <div className="app-page home-page"><Shapes/>{corner}<Home progress={allProgress} showProgress={showsProgress} onPick={enter} onWelcome={()=>setWelcome(true)}/></div>;
+  if (home) return <div className="app-page home-page"><Shapes/>{corner}<Home progress={allProgress} showProgress={showsProgress} onPick={enter} onWelcome={()=>setWelcome(true)}/>{reminder}</div>;
   if (quiz) return shared(<QuizFlow key={quiz.key} quiz={quiz} notes={st.notes} setNote={setNote} onDone={onQuizDone} onClose={()=>setQuiz(null)} onRetry={()=>setQuiz({...quiz, key:Date.now(), questions:quiz.reshuffle?shuffle(quiz.questions):quiz.questions})}/>);
 
   const screens = {
-    learn:<Learn st={seen} up={up} nav={learnNav} setNav={setLearnNav} start={start} goPractice={()=>setTab("practice")}
+    learn:<Learn st={seen} up={up} nav={learnNav} setNav={setLearnNav} start={start} chooseMode={chooseMode} goPractice={()=>setTab("practice")}
       openTerm={term=>{ setTerm({term, from:learnNav}); setWords("terms"); setTab("glossary"); }} openFormulas={openFormulas}/>,
     practice:<Practice st={seen} start={start} chooseMode={chooseMode} openSec={openSec} setOpenSec={setOpenSec}/>,
     ask:<Ask st={st} chatId={chatId} setChatId={setChatId}/>,
@@ -705,6 +707,7 @@ export default function App() {
         </div>
       </nav>
       <ModeSheet set={sheet} onClose={()=>setSheet(null)} start={q=>{setSheet(null); start(q);}} st={seen}/>
+      {!sheet && !about && reminder}
     </div>
   );
 }
@@ -840,12 +843,49 @@ function LearnHero({st, setNav, start, goPractice}) {
     </div></header>
   );
 }
+const inDays = n => n===0 ? "today" : n===1 ? "tomorrow" : `in ${n} days`;
+/* Two reminders before the exam: from 7 days before, and again from 3 days before. 0 means that none is due */
+const reminderStage = date => { const left = date ? daysBetween(todayStr(), date) : 0; return left<1 || left>7 ? 0 : left<=3 ? 3 : 7; };
+const reminderKey = date => reminderStage(date) ? `${date}|${reminderStage(date)}` : "";
+/* The window with a reminder. Each one opens once, for the course with the nearest exam first */
+function ExamReminder({progress, onSeen, onOpen}) {
+  const due = COURSES.map(c=>({c, own:progress[c.id]})).filter(({own}) => reminderKey(own?.examDate) && own.examReminded!==reminderKey(own.examDate))
+    .sort((a,b)=>a.own.examDate.localeCompare(b.own.examDate))[0];
+  if (!due) return null;
+  const {c, own:{examDate:date}} = due, seen = () => onSeen(c.id, reminderKey(date));
+  return (
+    <Sheet open onClose={seen} title={`Your exam is ${inDays(daysBetween(todayStr(), date))}`}>
+      <p style={{textAlign:"center", color:"var(--ink2)", fontSize:15, margin:"0 0 14px"}}>{c.name}<br/>{formatDay(date)}</p>
+      <p style={{fontSize:16, lineHeight:1.5, margin:"0 0 18px", textAlign:"center"}}>{reminderStage(date)===7 ? "It’s time to test yourself. Take a sample exam and do the tests for each subsection." : "Time for a last check. Take a sample exam and finish the tests for each subsection."}</p>
+      <div style={{display:"grid", gap:8}}>
+        <Btn onClick={()=>{ seen(); onOpen(c.id); }}>Show what to do</Btn>
+        <Btn kind="plain" onClick={seen}>Later</Btn>
+      </div>
+    </Sheet>
+  );
+}
+/* What to do in the last week: first what hasn't been done yet, then the weakest results */
+function ExamTasks({st, start, chooseMode}) {
+  const course = useCourse(), exams = course.exams.filter(e=>e.minutes);
+  const weakest = (list, id) => [...list].sort((a,b)=>(bestPct(st,id(a)) ?? -1)-(bestPct(st,id(b)) ?? -1))[0];
+  const secId = s => `sec-${s.id}`, isDone = id => bestPct(st,id)!==undefined;
+  const exam = weakest(exams, e=>e.id), sec = weakest(course.sections, secId);
+  const examsDone = exams.filter(e=>isDone(e.id)).length, secsDone = course.sections.filter(s=>isDone(secId(s))).length;
+  const sub = (done, all, next) => done===all ? `All done · practise your lowest again: ${next}` : `${done} of ${all} done · next: ${next}`;
+  const icon = (name, done) => <SquareIcon name={done ? "tick" : name} tone={done ? "ok" : "brand"}/>;
+  return <>
+    <div style={C.label}>Get ready for your exam</div>
+    <Group>
+      <Row onClick={()=>chooseMode({...exam, kind:"exam"})} left={icon("clock", examsDone===exams.length)} title={exams.length===1 ? "Take the sample exam" : "Take the sample exams"} sub={sub(examsDone, exams.length, exam.name)}/>
+      <Row last onClick={()=>start(sectionQuiz(course, sec))} left={icon("check", secsDone===course.sections.length)} title="Do the tests for each subsection" sub={sub(secsDone, course.sections.length, `${sec.id} ${sec.title}`)}/>
+    </Group>
+  </>;
+}
 /* The day the learner has booked the exam, with the days left. Only for people who are signed in */
 function ExamDate({date, onChange, last}) {
   const course = useCourse(), today = todayStr();
   const [open, setOpen] = useState(false), [picked, setPicked] = useState(null);
   const left = date ? daysBetween(today, date) : 0;
-  const inDays = n => n===0 ? "today" : n===1 ? "tomorrow" : `in ${n} days`;
   const title = !date ? "Add your exam date" : left<0 ? "Your exam date has passed" : left===0 ? "Your exam is today. Good luck!" : `Your exam is ${inDays(left)}`;
   const save = day => { onChange(day); setOpen(false); };
   return <>
@@ -854,6 +894,7 @@ function ExamDate({date, onChange, last}) {
       <p style={{textAlign:"center", color:"var(--ink2)", fontSize:15, margin:"0 0 12px"}}>{course.name}</p>
       <Calendar value={picked} today={today} onChange={setPicked}/>
       <p role="status" style={{textAlign:"center", fontSize:15, fontWeight:600, minHeight:22, margin:"14px 0"}}>{picked ? `${formatDay(picked)}, ${inDays(daysBetween(today, picked))}` : "Choose a day"}</p>
+      <p style={{...C.small, textAlign:"center", margin:"-6px 0 14px"}}>When you open the app, it reminds you 1 week and 3 days before.</p>
       <div style={{display:"grid", gap:8}}>
         <Btn disabled={!picked} onClick={()=>save(picked)}>Save date</Btn>
         {date && <Btn kind="danger" onClick={()=>save(null)}>Remove date</Btn>}
@@ -862,7 +903,7 @@ function ExamDate({date, onChange, last}) {
     </Sheet>
   </>;
 }
-function Learn({st, up, nav, setNav, start, goPractice, openTerm, openFormulas}) {
+function Learn({st, up, nav, setNav, start, chooseMode, goPractice, openTerm, openFormulas}) {
   const course = useCourse(), shows = useShowsProgress();
   const ai = useAI();
   const [view, setView] = useState("full");
@@ -941,9 +982,10 @@ function Learn({st, up, nav, setNav, start, goPractice, openTerm, openFormulas})
       <LearnHero st={st} setNav={setNav} start={start} goPractice={goPractice}/>
       <div style={C.pad}>
         {(shows || course.formulas) && <Group style={{marginTop:14}}>
-          {shows && <ExamDate date={st.examDate} onChange={examDate=>up(()=>({examDate}))} last={!course.formulas}/>}
+          {shows && <ExamDate date={st.examDate} onChange={examDate=>up(()=>({examDate, examReminded:reminderKey(examDate)}))} last={!course.formulas}/>}
           {course.formulas && <Row last onClick={()=>openFormulas()} left={<SquareIcon name="calc" tone="brand"/>} title="Formulas with examples" sub={`${course.formulas.flatMap(g=>g.items).length} formulas for the calculation questions`}/>}
         </Group>}
+        {shows && !!reminderStage(st.examDate) && <ExamTasks st={st} start={start} chooseMode={chooseMode}/>}
         <div className="grid3">
         {course.syllabus.map(ch => {
           const [c, cs] = CH_COLORS[ch.ch];
@@ -1587,7 +1629,7 @@ function More({st, up, account, openAccount}) {
       </Sheet>
       {out.dialogs}
       <Confirm open={reset} title={`Reset ${course.name}?`} text={`This deletes your scores, mistakes, notes and reading progress in this course only${account.user ? ", on all your devices" : ""}. It can't be undone.`} ok="Reset" danger onCancel={()=>setReset(false)}
-        onOk={()=>{ up(p=>({...PROGRESS, examDate:p.examDate})); setReset(false); }}/>
+        onOk={()=>{ up(p=>({...PROGRESS, examDate:p.examDate, examReminded:p.examReminded})); setReset(false); }}/>
     </div>
   );
 }

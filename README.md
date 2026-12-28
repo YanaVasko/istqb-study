@@ -73,6 +73,7 @@ Each course keeps its own progress, scores and notes. More courses will be added
 
 - Create an account with an email and password to use the same progress on all your devices
 - Choose your exam date in a calendar and see how many days are left
+- Get a reminder in the app 1 week and 3 days before the exam, with the sample exams and section tests still to do
 - See your progress: topics read, bookmark, best scores and what you have practised
 - What you did before signing in is added to the account
 - Progress stays until you delete it. Signing out removes it from the device and keeps it in the account

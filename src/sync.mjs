@@ -32,6 +32,7 @@ export function mergeProgress(base, mine, theirs) {
     notes: map("notes", joinNotes),
     bookmark: pick(base.bookmark ?? null, mine.bookmark ?? null, theirs.bookmark ?? null, a => a),
     examDate: pick(base.examDate ?? null, mine.examDate ?? null, theirs.examDate ?? null, a => a),
+    examReminded: pick(base.examReminded ?? "", mine.examReminded ?? "", theirs.examReminded ?? "", a => a),
     streak: pick(base.streak, mine.streak, theirs.streak, (a, b) => !a ? b : !b ? a : laterStreak(a, b)),
   };
 }
