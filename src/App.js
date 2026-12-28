@@ -130,14 +130,15 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 .shell.listening .shell-main{padding-bottom:calc(172px + env(safe-area-inset-bottom))}
 .shell.listening .ask-page{--ask-bottom:calc(140px + env(safe-area-inset-bottom))}
 /* The calendar for the exam date */
-.calendar{background:var(--card);border-radius:20px;box-shadow:var(--lift);padding:8px 10px 12px}
-.calendar header{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px}
+.calendar{background:var(--card);border-radius:20px;box-shadow:var(--lift);padding:4px 10px 8px;--day:clamp(30px,5.6vh,44px)} /* the days get lower on a low screen, so the window fits without scrolling */
+@media (max-height:600px){.exam-course{display:none}}
+.calendar header{display:flex;align-items:center;justify-content:space-between}
 .calendar header b{font:700 18px/1.2 var(--disp)}
 .calendar header button{width:44px;height:44px;display:flex;align-items:center;justify-content:center;color:var(--brand)}
 .calendar button:disabled{color:var(--ink3);opacity:.5;cursor:default}
 .calendar .days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;justify-items:center;text-align:center}
-.calendar abbr{font-size:13px;font-weight:600;color:var(--ink2);text-decoration:none;padding:6px 0}
-.calendar .days button{width:100%;max-width:44px;height:44px;border-radius:22px;font-size:16px;font-weight:550;font-variant-numeric:tabular-nums}
+.calendar abbr{font-size:13px;font-weight:600;color:var(--ink2);text-decoration:none;padding:2px 0 4px}
+.calendar .days button{width:100%;max-width:var(--day);min-width:min(100%,34px);height:var(--day);border-radius:22px;font-size:16px;font-weight:550;font-variant-numeric:tabular-nums}
 .calendar .days button[aria-current]{box-shadow:inset 0 0 0 2px var(--brand)}
 .calendar .days button[aria-pressed=true]{background:var(--btn);color:var(--btn-ink);font-weight:700}
 @media (hover:hover){.calendar .days button:not(:disabled):not([aria-pressed=true]):hover{background:var(--brand-soft)}}
@@ -471,7 +472,7 @@ function Sheet({open, onClose, title, children}) {
   if (!open) return null;
   return (
     <div onClick={onClose} style={{position:"fixed", inset:0, background:"rgba(0,0,0,.35)", zIndex:50, display:"flex", alignItems:"center", justifyContent:"center", padding:12, animation:"fade .2s"}}>
-      <div ref={box} onClick={e=>e.stopPropagation()} role="dialog" aria-label={title} className="sheet" style={{width:"100%", maxWidth:520, background:"var(--bg)", padding:"0 16px 20px", maxHeight:"88%", overflowY:"auto", translate}}>
+      <div ref={box} onClick={e=>e.stopPropagation()} role="dialog" aria-label={title} className="sheet" style={{width:"100%", maxWidth:520, background:"var(--bg)", padding:"0 16px 20px", maxHeight:"94%", overflowY:"auto", translate}}>
         <div {...handle} style={{position:"sticky", top:0, zIndex:2, background:"var(--bg)", margin:"0 -16px", padding:"10px 16px 8px", cursor:"grab", touchAction:"none", userSelect:"none", WebkitUserSelect:"none"}}>
           <div style={{width:44, height:5, borderRadius:3, background:"var(--ink3)", opacity:.6, margin:"0 auto 12px"}}/>
           {title && <div style={{...C.h2, textAlign:"center"}}>{title}</div>}
@@ -887,18 +888,19 @@ function ExamDate({date, onChange, last}) {
   const [open, setOpen] = useState(false), [picked, setPicked] = useState(null);
   const left = date ? daysBetween(today, date) : 0;
   const title = !date ? "Add your exam date" : left<0 ? "Your exam date has passed" : left===0 ? "Your exam is today. Good luck!" : `Your exam is ${inDays(left)}`;
+  const small = {flex:"1 1 0", minWidth:0, minHeight:46, padding:"0 8px"};
   const save = day => { onChange(day); setOpen(false); };
   return <>
     <Row last={last} onClick={()=>{ setPicked(date>=today ? date : null); setOpen(true); }} left={<SquareIcon name="calendar" tone="brand"/>} title={title} sub={date ? formatDay(date) : "See how many days you have left to study"}/>
     <Sheet open={open} onClose={()=>setOpen(false)} title="When is your exam?">
-      <p style={{textAlign:"center", color:"var(--ink2)", fontSize:15, margin:"0 0 12px"}}>{course.name}</p>
+      <p className="exam-course" style={{textAlign:"center", color:"var(--ink2)", fontSize:15, margin:"-6px 0 8px"}}>{course.name}</p>
       <Calendar value={picked} today={today} onChange={setPicked}/>
-      <p role="status" style={{textAlign:"center", fontSize:15, fontWeight:600, minHeight:22, margin:"14px 0"}}>{picked ? `${formatDay(picked)}, ${inDays(daysBetween(today, picked))}` : "Choose a day"}</p>
-      <p style={{...C.small, textAlign:"center", margin:"-6px 0 14px"}}>When you open the app, it reminds you 1 week and 3 days before.</p>
-      <div style={{display:"grid", gap:8}}>
-        <Btn disabled={!picked} onClick={()=>save(picked)}>Save date</Btn>
-        {date && <Btn kind="danger" onClick={()=>save(null)}>Remove date</Btn>}
-        <Btn kind="plain" onClick={()=>setOpen(false)}>Cancel</Btn>
+      <p role="status" style={{textAlign:"center", fontSize:15, fontWeight:600, margin:"10px 0 2px"}}>{picked ? `${formatDay(picked, {weekday:"short", day:"numeric", month:"short", year:"numeric"})} · ${inDays(daysBetween(today, picked))}` : "Choose a day"}</p>
+      <p style={{...C.small, textAlign:"center", margin:"0 0 10px"}}>The app reminds you 1 week and 3 days before</p>
+      <div style={{display:"flex", gap:8}}>
+        <Btn kind="plain" style={small} onClick={()=>setOpen(false)}>Cancel</Btn>
+        {date && <Btn kind="danger" style={small} aria-label="Remove date" onClick={()=>save(null)}>Remove</Btn>}
+        <Btn style={{...small, flex:"1.4 1 0"}} aria-label="Save date" disabled={!picked} onClick={()=>save(picked)}>{date ? "Save" : "Save date"}</Btn>
       </div>
     </Sheet>
   </>;
