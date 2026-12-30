@@ -3,6 +3,7 @@ import { GLOSSARY } from "./glossary";
 import { SAMPLE_A } from "./official";
 import { NOTES } from "./notes";
 import { SECTION_QUESTIONS } from "./sectionQuestions";
+import { HARD_QUESTIONS } from "./hardQuestions";
 
 const ISTQB = "© International Software Testing Qualifications Board (ISTQB®)";
 
@@ -17,7 +18,7 @@ const course = {
   syllabus: SYLLABUS_SECTIONS,
   specialKeywords: "Generative AI keywords",
   glossary: GLOSSARY,
-  sectionQuestions: SECTION_QUESTIONS,
+  sectionQuestions: [...SECTION_QUESTIONS, ...HARD_QUESTIONS],
   notes: NOTES,
   points: { K1: 1, K2: 1, K3: 2 },
   exams: [

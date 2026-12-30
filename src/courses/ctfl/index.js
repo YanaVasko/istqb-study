@@ -5,6 +5,8 @@ import { SAMPLE_A, SAMPLE_A_ADDITIONAL, SAMPLE_B, SAMPLE_C, SAMPLE_D } from "./o
 import { NOTES } from "./notes";
 import { SECTIONS_1 } from "./sectionQuestions1to3";
 import { SECTIONS_2 } from "./sectionQuestions4to6";
+import { HARD_1 } from "./hardQuestions1to3";
+import { HARD_2 } from "./hardQuestions4to6";
 
 const ISTQB = "© International Software Testing Qualifications Board (ISTQB®)";
 const exam = (id, name, questions, source) => ({ id, name, questions, minutes: 60, passPoints: 26, source: `Official ISTQB ${source}. ${ISTQB}.` });
@@ -20,7 +22,7 @@ const course = {
   syllabus: SYLLABUS_SECTIONS,
   glossary: GLOSSARY,
   formulas: FORMULAS,
-  sectionQuestions: [...SECTIONS_1, ...SECTIONS_2],
+  sectionQuestions: [...SECTIONS_1, ...SECTIONS_2, ...HARD_1, ...HARD_2],
   notes: NOTES,
   points: { K1: 1, K2: 1, K3: 1 },
   exams: [

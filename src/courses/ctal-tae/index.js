@@ -3,6 +3,7 @@ import { GLOSSARY } from "./glossary";
 import { SAMPLE_A } from "./official";
 import { NOTES } from "./notes";
 import { SECTION_QUESTIONS } from "./sectionQuestions";
+import { HARD_QUESTIONS } from "./hardQuestions";
 
 const ISTQB = "© International Software Testing Qualifications Board (ISTQB®)";
 
@@ -16,7 +17,7 @@ const course = {
   examName: "Test Automation Engineering Exam Prep",
   syllabus: SYLLABUS_SECTIONS,
   glossary: GLOSSARY,
-  sectionQuestions: SECTION_QUESTIONS,
+  sectionQuestions: [...SECTION_QUESTIONS, ...HARD_QUESTIONS],
   notes: NOTES,
   points: { K2: 1, K3: 2, K4: 3 },
   exams: [
