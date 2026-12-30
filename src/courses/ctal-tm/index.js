@@ -26,8 +26,8 @@ const course = {
   notes: NOTES,
   /* passPoints comes from the official exam rules. A set without it gets no pass or fail verdict. */
   exams: [
-    { id: "mock-a", name: "Sample Exam A", questions: SAMPLE_A, minutes: 120, passPoints: 58, source: `Official ISTQB Sample Exam set A, v1.3.3, 9 January 2026. The wording of question 18 is slightly shortened. ${ISTQB}.` },
-    { id: "mock-b", name: "Sample Exam B", questions: SAMPLE_B, minutes: 120, passPoints: 58, source: `Official ISTQB Sample Exam set B, v1.1, 29 September 2026. The wording of questions 27, 42 and 45 is slightly shortened. ${ISTQB}.` },
+    { id: "mock-a", name: "Sample Exam A", questions: SAMPLE_A, minutes: 120, passPoints: 58, source: `Official ISTQB Sample Exam set A, v1.3.3, 9 January 2026. ${ISTQB}.` },
+    { id: "mock-b", name: "Sample Exam B", questions: SAMPLE_B, minutes: 120, passPoints: 58, source: `Official ISTQB Sample Exam set B, v1.1, 29 September 2026. ${ISTQB}.` },
     { id: "mock-a-extra", name: "Sample Exam A, additional questions", questions: SAMPLE_A_ADDITIONAL, source: `Additional questions from the official ISTQB Sample Exam set A, v1.3.3, 9 January 2026. ${ISTQB}.` },
   ],
   facts: [["Questions", "50 multiple choice"], ["Total points", "88"], ["Pass mark", "58 points (65%)"], ["Duration", "120 min (+25% non-native)"], ["Points per question", "K2 = 1 · K3 = 2 · K4 = 3"], ["Entry requirement", "ISTQB Foundation Level"]],

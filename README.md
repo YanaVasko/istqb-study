@@ -37,7 +37,7 @@ Each course keeps its own progress, scores and notes. More courses will be added
 - Take the official ISTQB sample exams with a timer, like the real exam, or without a time limit
 - Flag questions to come back to them later
 - Open the list of all questions to see which are answered, flagged or have a note, and jump to any of them
-- Use the built-in calculator, which you can drag around the screen, in exams and in every quiz
+- Use the built-in calculator, which you can drag around the screen, in exams and in section quizzes
 - Write a note for any question, and hide or show it with one click
 - See your score, the pass mark and your result for each topic when you finish
 - Review your answers with the official ISTQB rationale and a short study note

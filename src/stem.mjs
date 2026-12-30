@@ -1,4 +1,4 @@
-/* Finds the actual question in a question text, so that only this part is shown in bold.
+/* Finds the actual question in the text of a section question, so that only this part is shown in bold.
    Returns one list per line, with the parts of the line as {t, ask}. */
 const LIST_ITEM = /^\s*(\d+[.)]|[A-Za-z]{1,4}[.)]|[•–-])\s/;
 const TASK = /^(Match|Decide|Give|Select|Choose)\b/;
