@@ -36,7 +36,7 @@ export const HARD_QUESTIONS = [
     right:["Precision","Conciseness"],
     wrong:["Feasibility","Consistency","Correctness"],
     exp:"Words such as “suitable”, “several” and “looks right” allow more than one interpretation. The test case also combines many actions, so one failure blocks the rest, and the cause is hard to find. There is no sign that the steps are impossible, and consistency would need a comparison with other test cases."},
-  {lo:"TA-1.3.3", k:"K2", q:"A test environment requirement says:\n\n“ENV-07: Payment simulator, version 3, with the same messages as the real payment system. It is provided by the infrastructure team. It does not simulate delays.”\n\nWhich information is missing according to the syllabus?",
+  {lo:"TA-1.3.3", k:"K2", q:"A test environment requirement says:\n\n“ENV-07: Payment simulator, version 3, with the same messages as the real payment system. It is provided by the infrastructure team. It does not simulate delays.”\n\nWhich information is missing?",
     right:["The period in which it is needed"],
     wrong:["The unique identifier","The fidelity compared with production","The responsibility"],
     exp:"ENV-07 is the identifier, and the infrastructure team is responsible. The same messages and the missing delays describe the fidelity. When and for how long the simulator is needed is not stated."},

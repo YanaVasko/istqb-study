@@ -91,7 +91,7 @@ export const SECTION_QUESTIONS = [
     exp:"Coverage analysis compares two things, so the LLM needs both. With only one of them it has to guess, which invites hallucinations."},
   {lo:"GenAI-2.2.1", k:"K3", q:"You want the LLM to prioritize test conditions by risk. Which input helps MOST?",
     right:["Risk likelihood and risk impact for each test condition"],
-    wrong:["The number of words in each test condition","The names of the testers who wrote the conditions","A list of test techniques from the CTFL syllabus"],
+    wrong:["The number of words in each test condition","The names of the testers who wrote the conditions","A list of common test techniques"],
     exp:"Risk level comes from likelihood and impact. Without this information the LLM can only guess the priority."},
   {lo:"GenAI-2.2.1", k:"K3", q:"You have a user story with unclear wording and want good acceptance criteria. In which order should you chain the prompts?",
     right:["Find ambiguities, check testability, check completeness, with your review after each step"],

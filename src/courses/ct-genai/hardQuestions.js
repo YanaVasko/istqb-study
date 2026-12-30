@@ -216,7 +216,7 @@ export const HARD_QUESTIONS = [
     right:["Reviewing AI-generated testware with domain and test expertise","Data sanitization before testware is shared with an LLM"],
     wrong:["Programming and training their own language models","Writing clear instructions for the model","Knowing the structure of a prompt"],
     exp:"Clear language does not show that a test case is correct, so test and domain expertise are needed for the review. Production logs can contain personal or confidential data that has to be removed or masked. Prompt skills are present, and training models is not an essential skill for testers."},
-  {lo:"GenAI-5.2.2", k:"K1", q:"A company wants to build up AI skills in its test teams. Which plan matches the recommendations of the syllabus BEST?",
+  {lo:"GenAI-5.2.2", k:"K1", q:"A company wants to build up AI skills in its test teams. Which plan fits BEST?",
     right:["Guided exercises with several models, peer learning, and regular meetings of a community of practice"],
     wrong:["A single theoretical course for all testers, followed by a final exam before they may use a model","One expert who writes all prompts for the teams, so that the testers can continue as before","Advanced prompt techniques in the first week, and basic prompts when the testers have experience"],
     exp:"The syllabus recommends a hands-on approach with structured learning paths, exercises, sharing within the organization and gradual integration into daily tasks. Skills grow from basic prompts to more focused techniques, not the other way round."},

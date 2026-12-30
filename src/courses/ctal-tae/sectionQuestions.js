@@ -16,7 +16,7 @@ export const SECTION_QUESTIONS = [
   {lo:"TAE-1.2.1", k:"K2", q:"When do automated test runs usually take place in a waterfall project?",
     right:["During the verification phase"], wrong:["During the requirements phase","After each design review","At the end of every sprint"],
     exp:"The components are not ready before that. The automation itself is usually built in parallel to or after implementation."},
-  {lo:"TAE-1.2.1", k:"K2", q:"What does the syllabus recommend about test automation frameworks (TAFs) in the V-model?",
+  {lo:"TAE-1.2.1", k:"K2", q:"What is recommended for test automation frameworks (TAFs) in the V-model?",
     right:["A TAF for each test level"], wrong:["One TAF that is used only for acceptance testing","A TAF only after manual testing has ended","No TAF, because the model is sequential"],
     exp:"The traditional test levels come from the V-model. Providing a TAF for each of them is possible and recommended."},
   {lo:"TAE-1.2.1", k:"K2", q:"What helps an Agile team most to reach in-sprint automation?",

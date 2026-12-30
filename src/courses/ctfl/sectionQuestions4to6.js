@@ -178,7 +178,7 @@ export const SECTIONS_2 = [
   {lo:"FL-6.1.1", k:"K2", q:"Which tool category supports testing that is difficult or impossible to do by hand, such as simulating 10,000 users?",
     right:["Non-functional testing tools"], wrong:["Collaboration tools","Static testing tools","Test management tools"],
     exp:"Load and performance tests need tools. Static testing tools support reviews and static analysis, where the software does not run."},
-  {lo:"FL-6.1.1", k:"K2", q:"A tester plans test data in a spreadsheet. What does the syllabus say about this?",
+  {lo:"FL-6.1.1", k:"K2", q:"A tester plans test data in a spreadsheet. Which statement is correct?",
     right:["The spreadsheet is a test tool in this context"], wrong:["Only tools with automation are test tools","A spreadsheet may replace a DevOps pipeline","Test data must be stored in a test management tool"],
     exp:"Any tool that assists in testing counts as a test tool."},
   {lo:"FL-6.1.1", k:"K2", q:"Virtual machines and containers belong to which tool category?",

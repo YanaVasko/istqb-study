@@ -6,6 +6,7 @@ import { canListen, useListening, listenTo, pauseListening, resumeListening, sto
 import { THEME, Scene, Shapes } from "./theme";
 import { useAccount, hasAccounts, messageFor } from "./account";
 import { EMPTY, display, press } from "./calc";
+import { stemLines } from "./stem.mjs";
 import { Calendar, formatDay } from "./calendar";
 
 const FIGURES = "./figures/";
@@ -142,7 +143,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 .calendar .days button[aria-current]{box-shadow:inset 0 0 0 2px var(--brand)}
 .calendar .days button[aria-pressed=true]{background:var(--btn);color:var(--btn-ink);font-weight:700}
 @media (hover:hover){.calendar .days button:not(:disabled):not([aria-pressed=true]):hover{background:var(--brand-soft)}}
-/* Tools for exams: a calculator that floats over the question, and a note under the question text */
+/* Tools for exams and section quizzes: a calculator that floats over the question, and a note under the question text */
 .tools{display:flex;justify-content:center;gap:8px;margin-top:8px}
 .tools button{min-height:40px;padding:0 16px;border-radius:20px;background:var(--card2);color:var(--ink);font-size:14px;font-weight:600;display:flex;align-items:center;gap:7px}
 .tools button[aria-pressed=true]{background:var(--brand-soft);color:var(--brand)}
@@ -335,16 +336,16 @@ function Figure({file, alt}) {
   if (failed) return <a href={src} target="_blank" rel="noopener noreferrer" style={{display:"block", margin:"10px 0", padding:"14px 16px", borderRadius:"calc(var(--rk, 1) * 10px)", border:"1px solid var(--sep)", background:"var(--card)", color:"var(--brand)", fontSize:15, fontWeight:600}}>Open the figure</a>;
   return <img src={src} onError={()=>setFailed(true)} alt={alt||"Figure"} style={{display:"block", maxWidth:"100%", margin:"10px 0", borderRadius:"calc(var(--rk, 1) * 10px)", border:"1px solid var(--sep)", background:"#fff"}}/>;
 }
-/* Rows are lines that start with "|"; the first row is the header */
-function Table({rows}) {
+/* Rows are lines that start with "|"; the first row is the header. Plain: without bold cells */
+function Table({rows, plain}) {
   const cells = rows.map(r=>r.slice(1).split("|"));
   const compact = cells.every(r=>r.slice(1).every(c=>c.length<=12)); // decision tables: many columns with short values
   const cell = {padding:compact?"8px 6px":"8px 10px", textAlign:"left", verticalAlign:"top", borderBottom:"1px solid var(--sep)"};
   return (
     <div tabIndex={0} role="group" aria-label="Table" style={{overflowX:"auto", margin:"6px 0", border:"1px solid var(--sep)", borderRadius:"calc(var(--rk, 1) * 12px)", background:"var(--card)"}}>
       <table style={{borderCollapse:"collapse", fontSize:14, lineHeight:1.4, width:"100%", minWidth:compact?undefined:cells[0].length*(cells[0].length>5?104:86)}}>
-        <thead><tr>{cells[0].map((c,i)=><th key={i} scope="col" style={{...cell, fontWeight:700, color:"var(--ink)", background:"var(--card2)"}}>{c}</th>)}</tr></thead>
-        <tbody>{cells.slice(1).map((r,i)=><tr key={i}>{r.map((c,j)=><td key={j} style={{...cell, color:j?"var(--ink2)":"var(--ink)", fontWeight:j?400:600, borderBottom:i===cells.length-2?"none":cell.borderBottom}}>{c}</td>)}</tr>)}</tbody>
+        <thead><tr>{cells[0].map((c,i)=><th key={i} scope="col" style={{...cell, fontWeight:plain?400:700, color:"var(--ink)", background:"var(--card2)"}}>{c}</th>)}</tr></thead>
+        <tbody>{cells.slice(1).map((r,i)=><tr key={i}>{r.map((c,j)=><td key={j} style={{...cell, color:j?"var(--ink2)":"var(--ink)", fontWeight:j||plain?400:600, borderBottom:i===cells.length-2?"none":cell.borderBottom}}>{c}</td>)}</tr>)}</tbody>
       </table>
     </div>
   );
@@ -355,7 +356,21 @@ function QText({text}) {
     ? <Figure key={i} file={p.split("|")[0]} alt={p.split("|")[1]}/>
     : <span key={i}>{p}</span>)}</span>;
 }
-/* Question stem: only the actual question (lines with "?") is bold; context, lists and tables stay regular */
+/* Section questions are written for this app. In them only the question itself is bold; official questions keep their own look */
+const isSectionQ = q => q.id.startsWith("sec-");
+function SectionStem({text, size}) {
+  const blocks = [];
+  stemLines(text).forEach((parts, i) => {
+    const l = parts.map(p=>p.t).join("");
+    if (!l.startsWith("|")) { blocks.push({parts, l, i}); return; }
+    const prev = blocks[blocks.length-1];
+    if (prev?.rows) prev.rows.push(l); else blocks.push({rows:[l], i});
+  });
+  return <div style={{fontSize:size, lineHeight:1.5, color:"var(--ink2)"}}>{blocks.map(({parts,l,i,rows})=> rows ? <Table key={i} rows={rows} plain/> : !l.trim()
+    ? <div key={i} style={{height:10}}/>
+    : <div key={i}>{parts.map((p,j)=> <span key={j} data-ask={p.ask||undefined} style={p.ask?{fontWeight:700, color:"var(--ink)"}:undefined}><QText text={p.t}/></span>)}</div>)}</div>;
+}
+/* Stem of an official question: only the actual question (lines with "?") is bold; context, lists and tables stay regular */
 function QStem({text, size=17}) {
   const lines = String(text||"").split("\n");
   let qIdx = lines.map((l,i)=>l.includes("?")?i:-1).filter(i=>i>=0);
@@ -508,7 +523,7 @@ function NavBar({title, onBack, backLabel="Back", right}) {
     </div>
   );
 }
-const Pill = ({children, color="var(--ink2)", bg="var(--card2)"}) => <span style={{display:"inline-flex", alignItems:"center", gap:4, fontSize:12, fontWeight:650, padding:"3px 9px", borderRadius:"calc(var(--rk, 1) * 14px)", color, background:bg}}>{children}</span>;
+const Pill = ({children, color="var(--ink2)", bg="var(--card2)", weight=650}) => <span style={{display:"inline-flex", alignItems:"center", gap:4, fontSize:12, fontWeight:weight, padding:"3px 9px", borderRadius:"calc(var(--rk, 1) * 14px)", color, background:bg}}>{children}</span>;
 
 const Badge = ({size, color, bg, children}) => <span style={{width:size, height:size, flex:"none", borderRadius:"50%", background:bg, color, fontSize:13, fontWeight:750, display:"flex", alignItems:"center", justifyContent:"center"}}>{children}</span>;
 const shownTheme = theme => theme!=="system" ? theme : window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
@@ -819,6 +834,8 @@ function SectionPager({sec, setNav}) {
     </button>) : <div style={{flex:1}}/>;
   return <div style={{display:"flex", gap:10, marginTop:24}}>{card(prev,"prev")}{card(next,"next")}</div>;
 }
+/* Quizzes with the calculator and notes */
+const hasTools = quiz => quiz.mode==="exam" || quiz.kind==="section";
 const sectionQuiz = (course, sec) => ({title:`${sec.id} ${sec.title}`, questions:course.sectionQuiz[sec.id], mode:"practice", seconds:null, setId:`sec-${sec.id}`, kind:"section", key:Date.now()});
 /* The three things a learner most often comes back for */
 function LearnHero({st, setNav, start, goPractice}) {
@@ -1132,7 +1149,7 @@ function QuizFlow({quiz, notes, setNote, onDone, onClose, onRetry}) {
   };
   if (phase==="run") return <Runner quiz={quiz} notes={notes} setNote={setNote} onFinish={finish} onExit={onClose}/>;
   if (phase==="results") return <Results quiz={quiz} r={result} onReview={f=>{setReviewFilter(f); setPhase("review");}} onClose={onClose} onRetry={onRetry}/>;
-  const list = result.items.filter(i=>reviewFilter==="all"||!i.ok), exam = quiz.mode==="exam";
+  const list = result.items.filter(i=>reviewFilter==="all"||!i.ok), tools = hasTools(quiz);
   return (
     <div style={C.screen}>
       <NavBar title="Review" onBack={()=>setPhase("results")} backLabel="Results"/>
@@ -1146,10 +1163,10 @@ function QuizFlow({quiz, notes, setNote, onDone, onClose, onRetry}) {
               <span style={{fontSize:12, color:"var(--ink3)"}}>Q{result.items.indexOf(it)+1} · {[it.q.section, it.q.lo, `${it.q.pts} pt${it.q.pts>1?"s":""}`].filter(Boolean).join(" · ")}</span>
             </div>
             {it.q.scenario && <div style={{fontSize:14, color:"var(--ink2)", marginBottom:8}}><QText text={it.q.scenario}/></div>}
-            <div style={{marginBottom:12}}><QStem text={it.q.q} size={16}/></div>
-            {exam && (notes[it.q.id] || edited[it.q.id]) && <Note text={notes[it.q.id]||""} onChange={t=>{ setEdited(p=>({...p, [it.q.id]:true})); setNote(it.q.id, t); }}/>}
-            <SelectHint need={it.q.ans.length}/>
-            {it.q.opts.map((o,i)=> <Option key={i} i={i} text={o} multi={it.q.ans.length>1} state={it.q.ans.includes(i)?"right":it.a.includes(i)?"wrong":"idle"} disabled/>)}
+            <div style={{marginBottom:12}}>{isSectionQ(it.q) ? <SectionStem text={it.q.q} size={16}/> : <QStem text={it.q.q} size={16}/>}</div>
+            {tools && (notes[it.q.id] || edited[it.q.id]) && <Note text={notes[it.q.id]||""} onChange={t=>{ setEdited(p=>({...p, [it.q.id]:true})); setNote(it.q.id, t); }}/>}
+            <SelectHint need={it.q.ans.length} plain={isSectionQ(it.q)}/>
+            {it.q.opts.map((o,i)=> <Option key={i} i={i} text={o} plain={isSectionQ(it.q)} multi={it.q.ans.length>1} state={it.q.ans.includes(i)?"right":it.a.includes(i)?"wrong":"idle"} disabled/>)}
             <Explain q={it.q}/>
           </div>
         ))}
@@ -1158,7 +1175,7 @@ function QuizFlow({quiz, notes, setNote, onDone, onClose, onRetry}) {
     </div>
   );
 }
-function Option({i, text, state, onClick, disabled, multi}) {
+function Option({i, text, state, onClick, disabled, multi, plain}) {
   const s = {
     idle:{bg:"var(--card)", bd:"var(--sep)", fg:"var(--ink)", dotBg:"var(--card2)", dotFg:"var(--ink2)"},
     sel:{bg:"var(--brand-soft)", bd:"var(--brand)", fg:"var(--ink)", dotBg:"var(--brand)", dotFg:"#fff"},
@@ -1168,7 +1185,7 @@ function Option({i, text, state, onClick, disabled, multi}) {
   return (
     <button className={disabled?undefined:"press"} onClick={onClick} disabled={disabled} aria-pressed={state==="sel"}
       style={{display:"flex", gap:12, alignItems:"flex-start", width:"100%", textAlign:"left", padding:"13px 14px", marginBottom:10, borderRadius:"calc(var(--rk, 1) * 14px)", border:`1.5px solid ${s.bd}`, background:s.bg, color:s.fg, fontSize:16, lineHeight:1.45, cursor:disabled?"default":"pointer", transition:"background .15s,border-color .15s"}}>
-      <span style={{width:28, height:28, flex:"none", borderRadius:multi?8:14, background:s.dotBg, color:s.dotFg, display:"flex", alignItems:"center", justifyContent:"center", fontSize:14, fontWeight:750}}>
+      <span style={{width:28, height:28, flex:"none", borderRadius:multi?8:14, background:s.dotBg, color:s.dotFg, display:"flex", alignItems:"center", justifyContent:"center", fontSize:14, fontWeight:plain?400:750}}>
         {state==="right"?<Icon name="tick" size={16} stroke={3}/>:state==="wrong"?<Icon name="close" size={15} stroke={3}/>:"ABCDE"[i]}
       </span>
       <span style={{flex:1, paddingTop:2}}><QText text={text}/></span>
@@ -1176,11 +1193,11 @@ function Option({i, text, state, onClick, disabled, multi}) {
   );
 }
 /* How many answers a question needs. With picked, it also counts the answers chosen so far. */
-function SelectHint({need, picked}) {
+function SelectHint({need, picked, plain}) {
   return (
-    <div style={{display:"flex", flexWrap:"wrap", alignItems:"center", gap:"4px 10px", margin:"14px 0 12px", fontSize:16, fontWeight:700, color:"var(--brand)"}}>
+    <div style={{display:"flex", flexWrap:"wrap", alignItems:"center", gap:"4px 10px", margin:"14px 0 12px", fontSize:16, fontWeight:plain?400:700, color:"var(--brand)"}}>
       {selectText(need)}
-      {need>1 && picked!==undefined && <span aria-live="polite" style={{fontSize:14, fontWeight:600, color:"var(--ink2)"}}>{picked} of {need} selected</span>}
+      {need>1 && picked!==undefined && <span aria-live="polite" style={{fontSize:14, fontWeight:plain?400:600, color:"var(--ink2)"}}>{picked} of {need} selected</span>}
     </div>
   );
 }
@@ -1225,7 +1242,7 @@ function Calculator({state, setState, onClose}) {
 }
 
 function Runner({quiz, notes, setNote, onFinish, onExit}) {
-  const qs = quiz.questions, practice = quiz.mode==="practice";
+  const qs = quiz.questions, practice = quiz.mode==="practice", tools = hasTools(quiz);
   const [idx, setIdx] = useState(0);
   const [answers, setAnswers] = useState({});
   const [checked, setChecked] = useState({});
@@ -1247,6 +1264,7 @@ function Runner({quiz, notes, setNote, onFinish, onExit}) {
   const wheel = e => { area.current.scrollTop += e.deltaY; }; // the bars above and below scroll the question too
 
   const q = qs[idx], ua = answers[q.id]||[], isChecked = practice && checked[q.id];
+  const plain = isSectionQ(q), weight = plain ? 400 : undefined; // undefined: the usual weight of a pill
   const hasNote = !!notes[q.id], noteShown = noteOpen[q.id] ?? hasNote;
   const need = q.ans.length, answered = Object.keys(answers).filter(k=>answers[k]?.length).length;
   const pick = i => {
@@ -1281,7 +1299,7 @@ function Runner({quiz, notes, setNote, onFinish, onExit}) {
           <button onClick={()=>setGrid(true)} aria-label="All questions" style={{width:44, height:44, display:"flex", alignItems:"center", justifyContent:"center"}}><Icon name="grid" size={20} color="var(--ink2)"/></button>
         </div>
         <div style={{marginTop:8}}><Bar pct={(idx+1)/qs.length*100} h={6} color="var(--bar, var(--band))"/></div>
-        {!practice && <div className="tools">
+        {tools && <div className="tools">
           <button className="press" aria-pressed={calcOpen} onClick={()=>setCalcOpen(o=>!o)}><Icon name="calc" size={18}/>Calculator</button>
           <button className="press" aria-pressed={noteShown} onClick={toggleNote}><Icon name="note" size={18}/>{hasNote ? "My note" : "Add note"}</button>
         </div>}
@@ -1290,16 +1308,16 @@ function Runner({quiz, notes, setNote, onFinish, onExit}) {
       <div ref={area} data-scroll tabIndex={-1} style={{flex:1, minHeight:0, overflowY:"auto", overscrollBehavior:"contain", WebkitOverflowScrolling:"touch", outline:"none"}}>
       <div key={q.id} style={{maxWidth:"var(--w)", margin:"0 auto", padding:"18px 16px 32px", animation:"fade .2s"}}>
         <div style={{display:"flex", gap:6, flexWrap:"wrap", alignItems:"center", marginBottom:12}}>
-          {q.section && <Pill>{q.section}</Pill>}
-          {q.lo && <Pill>{q.lo}{q.k?` · ${q.k}`:""}</Pill>}
-          <Pill color="var(--brand)" bg="var(--brand-soft)">{q.pts} pt{q.pts>1?"s":""}</Pill>
-          <button onClick={()=>setFlags(f=>({...f,[q.id]:!f[q.id]}))} aria-pressed={!!flags[q.id]} aria-label="Flag question" style={{marginLeft:"auto", minHeight:36, padding:"0 8px", display:"flex", alignItems:"center", gap:4, color:flags[q.id]?"var(--accent)":"var(--ink3)", fontSize:13, fontWeight:600}}><Icon name="flag" size={18}/>{flags[q.id]?"Flagged":"Flag"}</button>
+          {q.section && <Pill weight={weight}>{q.section}</Pill>}
+          {q.lo && <Pill weight={weight}>{q.lo}{q.k?` · ${q.k}`:""}</Pill>}
+          <Pill weight={weight} color="var(--brand)" bg="var(--brand-soft)">{q.pts} pt{q.pts>1?"s":""}</Pill>
+          <button onClick={()=>setFlags(f=>({...f,[q.id]:!f[q.id]}))} aria-pressed={!!flags[q.id]} aria-label="Flag question" style={{marginLeft:"auto", minHeight:36, padding:"0 8px", display:"flex", alignItems:"center", gap:4, color:flags[q.id]?"var(--accent)":"var(--ink3)", fontSize:13, fontWeight:plain?400:600}}><Icon name="flag" size={18}/>{flags[q.id]?"Flagged":"Flag"}</button>
         </div>
         {q.scenario && <div style={{...C.card, padding:14, fontSize:15, color:"var(--ink2)", marginBottom:14, borderLeft:"4px solid var(--brand)"}}><strong style={{color:"var(--ink)"}}>Scenario. </strong><QText text={q.scenario}/></div>}
-        <div style={{marginBottom:8}}><QStem text={q.q} size={18}/></div>
-        {!practice && noteShown && <Note inputRef={noteRef} text={notes[q.id]||""} onChange={t=>{ setNoteOpen(o=>({...o, [q.id]:true})); setNote(q.id, t); }}/>}
-        <SelectHint need={need} picked={isChecked ? undefined : ua.length}/>
-        {q.opts.map((o,i)=> <Option key={i} i={i} text={o} multi={need>1} state={optState(i)} onClick={()=>pick(i)} disabled={isChecked}/>)}
+        <div style={{marginBottom:8}}>{plain ? <SectionStem text={q.q} size={18}/> : <QStem text={q.q} size={18}/>}</div>
+        {tools && noteShown && <Note inputRef={noteRef} text={notes[q.id]||""} onChange={t=>{ setNoteOpen(o=>({...o, [q.id]:true})); setNote(q.id, t); }}/>}
+        <SelectHint plain={plain} need={need} picked={isChecked ? undefined : ua.length}/>
+        {q.opts.map((o,i)=> <Option key={i} i={i} text={o} plain={plain} multi={need>1} state={optState(i)} onClick={()=>pick(i)} disabled={isChecked}/>)}
         {isChecked && (<>
           <div style={{display:"flex", alignItems:"center", gap:10, margin:"6px 0 10px", fontSize:17, fontWeight:700, color:ok?"var(--ok)":"var(--bad)"}}>
             <span style={{width:30, height:30, borderRadius:15, background:ok?"var(--ok)":"var(--bad)", display:"flex", alignItems:"center", justifyContent:"center"}}><Icon name={ok?"tick":"close"} size={17} color="#fff" stroke={3}/></span>
@@ -1321,17 +1339,17 @@ function Runner({quiz, notes, setNote, onFinish, onExit}) {
       {calcOpen && <Calculator state={calc} setState={setCalc} onClose={()=>setCalcOpen(false)}/>}
 
       <Sheet open={grid} onClose={()=>setGrid(false)} title="All questions">
-        <div style={{...C.small, textAlign:"center", marginBottom:14}}>{answered} of {qs.length} answered · {Object.values(flags).filter(Boolean).length} flagged{!practice && ` · ${qs.filter(x=>notes[x.id]).length} with a note`}</div>
+        <div style={{...C.small, textAlign:"center", marginBottom:14}}>{answered} of {qs.length} answered · {Object.values(flags).filter(Boolean).length} flagged{tools && ` · ${qs.filter(x=>notes[x.id]).length} with a note`}</div>
         <div style={{display:"grid", gridTemplateColumns:"repeat(auto-fill,minmax(48px,1fr))", gap:8}}>
           {qs.map((qq,i) => { const a=answers[qq.id]?.length, ch=practice&&checked[qq.id], good=ch&&sameAns(answers[qq.id],qq.ans);
             return <button key={qq.id} onClick={()=>{setIdx(i); setGrid(false);}} style={{height:48, borderRadius:"calc(var(--rk, 1) * 12px)", fontWeight:700, fontSize:15, position:"relative",
               background:i===idx?"var(--brand)":ch?(good?"var(--ok-soft)":"var(--bad-soft)"):a?"var(--brand-soft)":"var(--card)", color:i===idx?"var(--brand-ink)":ch?(good?"var(--ok)":"var(--bad)"):a?"var(--brand)":"var(--ink2)", border:"1px solid var(--sep)"}}>
-              {i+1}{flags[qq.id] && <span style={{position:"absolute", top:4, right:5, width:7, height:7, borderRadius:4, background:"var(--accent)"}}/>}{!practice && notes[qq.id] && <span role="img" aria-label="has a note" style={{position:"absolute", bottom:3, right:4, display:"flex"}}><Icon name="note" size={12}/></span>}
+              {i+1}{flags[qq.id] && <span style={{position:"absolute", top:4, right:5, width:7, height:7, borderRadius:4, background:"var(--accent)"}}/>}{tools && notes[qq.id] && <span role="img" aria-label="has a note" style={{position:"absolute", bottom:3, right:4, display:"flex"}}><Icon name="note" size={12}/></span>}
             </button>; })}
         </div>
         {!practice && <Btn kind="ok" style={{marginTop:18}} onClick={()=>{setGrid(false); setConfirm("finish");}}>Finish exam</Btn>}
       </Sheet>
-      <Confirm open={confirm==="exit"} title="Leave this session?" text={`Your answers in this session will not be saved.${practice?"":" Your notes stay saved."}`} ok="Leave" danger onOk={onExit} onCancel={()=>setConfirm(null)}/>
+      <Confirm open={confirm==="exit"} title="Leave this session?" text={`Your answers in this session will not be saved.${tools?" Your notes stay saved.":""}`} ok="Leave" danger onOk={onExit} onCancel={()=>setConfirm(null)}/>
       <Confirm open={confirm==="finish"} title="Finish the exam?" text={answered<qs.length?`You have ${qs.length-answered} unanswered question${qs.length-answered===1?"":"s"}.`:"You've answered every question."} ok="Finish" onOk={()=>{setConfirm(null); finish();}} onCancel={()=>setConfirm(null)}/>
     </div>
   );
