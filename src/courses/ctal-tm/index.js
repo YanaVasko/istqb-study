@@ -5,6 +5,8 @@ import { SAMPLE_A, SAMPLE_A_ADDITIONAL, SAMPLE_B } from "./official";
 import { NOTES } from "./notes";
 import { SECTIONS_1 } from "./sectionQuestions1";
 import { SECTIONS_2 } from "./sectionQuestions2and3";
+import { HARD_1 } from "./hardQuestions1";
+import { HARD_2 } from "./hardQuestions2and3";
 import { OLD_IDS } from "./migrate";
 
 const ISTQB = "© International Software Testing Qualifications Board (ISTQB®)";
@@ -20,7 +22,7 @@ const course = {
   syllabus: SYLLABUS_SECTIONS,
   glossary: GLOSSARY,
   formulas: FORMULAS,
-  sectionQuestions: [...SECTIONS_1, ...SECTIONS_2],
+  sectionQuestions: [...SECTIONS_1, ...SECTIONS_2, ...HARD_1, ...HARD_2],
   notes: NOTES,
   /* passPoints comes from the official exam rules. A set without it gets no pass or fail verdict. */
   exams: [
