@@ -46,7 +46,7 @@ export const SECTION_QUESTIONS = [
   {lo:"TAS-2.1.2", k:"K2", q:"Why do many organizations choose open-source tools?",
     right:["There are no license fees, and the tools can usually be modified"], wrong:["The vendor guarantees a fix for each defect within a day","The tools need no knowledge of programming or testing","The number of users is always limited, so support is much easier"],
     exp:"Many users also contribute information and support. But there is no vendor with a guarantee."},
-  {lo:"TAS-2.1.3", k:"K2", q:"Which cost factor does the syllabus call the first and most important one?",
+  {lo:"TAS-2.1.3", k:"K2", q:"Which cost factor of a test automation project is the first and most important one?",
     right:["The timeline"], wrong:["The programming language","The number of test reports","The office space"],
     exp:"The time for the work and for the automation itself influences the team size and the approach."},
   {lo:"TAS-2.1.3", k:"K2", q:"A team moves its test machines to the cloud to save money. After a month the costs are higher than before. What is a likely reason?",
@@ -205,7 +205,7 @@ export const SECTION_QUESTIONS = [
     exp:"Manual run time is needed for the savings. Defects and users are not part of this simple model."},
 
   /* 5.2 Metrics */
-  {lo:"TAS-5.2.1", k:"K2", q:"In one run, 95 automated tests passed and 5 failed. What is the pass-fail ratio according to the syllabus?",
+  {lo:"TAS-5.2.1", k:"K2", q:"In one run, 95 automated tests passed and 5 failed. What is the pass-fail ratio?",
     right:["19"], wrong:["0.95","0.05","90"],
     exp:"The ratio is passed divided by failed: 95 / 5 = 19. The value 0.95 is the share of all tests, which is a different metric."},
   {lo:"TAS-5.2.1", k:"K2", q:"The number of automated tests doubled in three months. What does this tell you?",

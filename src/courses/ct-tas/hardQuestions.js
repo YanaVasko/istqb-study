@@ -126,7 +126,7 @@ export const HARD_QUESTIONS = [
     right:["Access data and sign-in method as parameters of the scripts","A setup script that creates the required test data first"],
     wrong:["A separate copy of all scripts for each test environment","Fixed customer records that are written into the scripts","One shared folder for the scripts, without version control"],
     exp:"Parameters let the same script run with different credentials and addresses. A setup script makes the tests independent of data that happens to exist. Copies multiply the maintenance, fixed data should be avoided, and scripts belong in a repository with configuration management."},
-  {lo:"TAS-4.2.2", k:"K2", q:"A team collects risks for the deployment of its test automation:\n\n1. The keyword “ProcessAll” hides 60 steps, and nobody understands failures.\n2. The only engineer who knows the framework leaves the company.\n3. The scripts need a library that is missing in two test environments.\n4. The update of the SUT causes maintenance that was not planned.\n\nWhich of them are typical TECHNICAL issues according to the syllabus?",
+  {lo:"TAS-4.2.2", k:"K2", q:"A team collects risks for the deployment of its test automation:\n\n1. The keyword “ProcessAll” hides 60 steps, and nobody understands failures.\n2. The only engineer who knows the framework leaves the company.\n3. The scripts need a library that is missing in two test environments.\n4. The update of the SUT causes maintenance that was not planned.\n\nWhich of them are typical TECHNICAL issues?",
     right:["1 and 3"],
     wrong:["1 and 4","2 and 4","3 and 4"],
     exp:"Too many abstractions and a dependency on libraries that are not available everywhere are technical issues. Staffing and unplanned maintenance because of SUT updates are listed as project risks. The maintenance sounds technical, but it affects the plan of the project."},
@@ -172,7 +172,7 @@ export const HARD_QUESTIONS = [
     right:["The percentage of functional requirements covered by automated tests"],
     wrong:["The execution time of the tests, including the build of the solution","The number of automated tests that fail for the same defect","The number of automated tests that were added in each month"],
     exp:"The number of tests shows progress, but not coverage, and a high pass-fail ratio says only that most existing tests pass. Functional coverage relates the tests to the requirements. Execution time and failures per defect help to evaluate the automation, not the completeness of testing."},
-  {lo:"TAS-5.2.1", k:"K2", q:"In a nightly run, 380 of 400 automated tests pass. The analysis shows that the failed tests have two causes: one defect in the login service and one in the search.\n\nWhich values are correct according to the syllabus?",
+  {lo:"TAS-5.2.1", k:"K2", q:"In a nightly run, 380 of 400 automated tests pass. The analysis shows that the failed tests have two causes: one defect in the login service and one in the search.\n\nWhich values are correct?",
     right:["Pass-fail ratio 19, on average 10 failures per defect"],
     wrong:["Pass-fail ratio 0.95, on average 10 failures per defect","Pass-fail ratio 19, on average 2 failures per defect","Pass-fail ratio 20, on average 190 failures per defect"],
     exp:"Pass-fail ratio = passed / failed = 380 / 20 = 19. The value 0.95 is the share of all tests, which is a different metric. 20 failures / 2 defects = 10 failures per defect."},
@@ -220,7 +220,7 @@ export const HARD_QUESTIONS = [
     exp:"The syllabus asks for an analysis of risks versus benefits. Small defects are negligible compared to runs that are five times faster. Known defects still belong in the release notes, so that engineers and stakeholders know about them and learn when they will be fixed."},
 
   /* 6.2 Test Automation Strategy Across the Organization */
-  {lo:"TAS-6.2.1", k:"K3", q:"You evaluate the test automation of three teams. Average hours per month:\n\n|Team|Maintenance of the solution|New development|Same tests done manually\n|A|30|60|200\n|B|110|10|90\n|C|50|0|55\n\nWhich team shows the warning sign from the syllabus, and what do you do?",
+  {lo:"TAS-6.2.1", k:"K3", q:"You evaluate the test automation of three teams. Average hours per month:\n\n|Team|Maintenance of the solution|New development|Same tests done manually\n|A|30|60|200\n|B|110|10|90\n|C|50|0|55\n\nWhich team shows a warning sign, and what do you do?",
     right:["Team B: pause the development and look for ways to refactor the solution"],
     wrong:["Team A: reduce the new development, because it takes twice as long as maintenance","Team C: add new development, because a solution without it cannot be repaired","Team B: return to manual tests for good, because automation has failed"],
     exp:"Something is wrong when maintenance takes more time than testing manually, which is true only for team B (110 > 90). The strategy then is to pause and look for refactoring opportunities. Team C is close to the limit and should be watched. The warning sign asks for an evaluation, not for the end of automation."},
