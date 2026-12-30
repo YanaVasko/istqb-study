@@ -4,6 +4,7 @@ import { FORMULAS } from "./formulas";
 import { SAMPLE_A, EXTRA_A } from "./official";
 import { NOTES } from "./notes";
 import { SECTION_QUESTIONS } from "./sectionQuestions";
+import { HARD_QUESTIONS } from "./hardQuestions";
 
 const ISTQB = "© International Software Testing Qualifications Board (ISTQB®)";
 
@@ -19,7 +20,7 @@ const course = {
   specialKeywords: "AI-specific keywords",
   glossary: GLOSSARY,
   formulas: FORMULAS,
-  sectionQuestions: SECTION_QUESTIONS,
+  sectionQuestions: [...SECTION_QUESTIONS, ...HARD_QUESTIONS],
   notes: NOTES,
   points: { K1: 1, K2: 1, K3: 2 },
   exams: [
